@@ -321,6 +321,143 @@ def upsert_daily_record(payload: dict[str, Any]) -> dict[str, Any]:
         conn.close()
 
 
+def build_care_suggestions(
+    pet: dict[str, Any],
+    records: list[dict[str, Any]],
+    memories: list[dict[str, Any]],
+    weight_series: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Rule-based care tips from real logs — education only, not diagnosis."""
+    name = pet.get("name") or "你家狗狗"
+    tips: list[dict[str, Any]] = []
+    latest = next((r for r in reversed(records) if r), None) or {}
+    weights = [p["weight_kg"] for p in weight_series if p.get("weight_kg") is not None]
+
+    if len(weights) >= 2:
+        delta = round(weights[-1] - weights[0], 2)
+        if delta <= -0.8:
+            tips.append(
+                {
+                    "id": "weight_drop",
+                    "level": "watch",
+                    "title": f"{name} 体重这段时间下降约 {abs(delta):.1f} kg",
+                    "body": "可能与饮食、运动或健康状况有关。先核对近期喂食与运动记录；若持续下降或伴随精神变差，建议咨询兽医。",
+                    "actions": [
+                        {"label": "记今天饮食", "kind": "quick", "target": "food"},
+                        {"label": "问 Agent", "kind": "agent", "query": f"{name} 最近体重下降，我需要注意什么？"},
+                    ],
+                }
+            )
+        elif delta >= 0.8:
+            tips.append(
+                {
+                    "id": "weight_up",
+                    "level": "watch",
+                    "title": f"{name} 体重上升约 {delta:.1f} kg",
+                    "body": "可适当核对零食与日粮分量，并保持规律运动。不要自行大幅节食；需要减重方案时请咨询兽医或营养师。",
+                    "actions": [
+                        {"label": "记今天运动", "kind": "quick", "target": "exercise"},
+                        {"label": "问 Agent", "kind": "agent", "query": f"{name} 体重上升，日常饮食运动怎么调整更合适？"},
+                    ],
+                }
+            )
+        else:
+            tips.append(
+                {
+                    "id": "weight_stable",
+                    "level": "positive",
+                    "title": f"{name} 体重整体比较平稳",
+                    "body": f"最近记录显示体重变化约 {delta:+.1f} kg。继续保持规律称重，有波动时更容易发现。",
+                    "actions": [{"label": "记今天体重", "kind": "quick", "target": "weight"}],
+                }
+            )
+    else:
+        tips.append(
+            {
+                "id": "need_weight",
+                "level": "info",
+                "title": "还缺少足够的体重曲线",
+                "body": "建议每周固定称重 1 次。有 3～5 个点之后，这里会给出更具体的趋势建议。",
+                "actions": [{"label": "现在记体重", "kind": "quick", "target": "weight"}],
+            }
+        )
+
+    exercise = latest.get("exercise_min")
+    if exercise is not None:
+        if exercise < 20:
+            tips.append(
+                {
+                    "id": "low_exercise",
+                    "level": "watch",
+                    "title": "最近一次运动偏少",
+                    "body": f"记录为 {exercise:g} 分钟。若天气允许，可安排短途散步；炎热时注意地面温度与补水。",
+                    "actions": [
+                        {"label": "记运动", "kind": "quick", "target": "exercise"},
+                        {"label": "问 Agent", "kind": "agent", "query": f"今天香港偏热的话，帮 {name} 安排一个短时遛狗计划"},
+                    ],
+                }
+            )
+        elif exercise >= 40:
+            tips.append(
+                {
+                    "id": "good_exercise",
+                    "level": "positive",
+                    "title": "运动量看起来不错",
+                    "body": f"最近一次运动 {exercise:g} 分钟。运动后留意休息与喝水，避免立刻大量喂食。",
+                    "actions": [{"label": "写一条记忆", "kind": "tab", "target": "memory"}],
+                }
+            )
+
+    food = latest.get("food_g")
+    if food is not None and food > 0:
+        tips.append(
+            {
+                "id": "food_log",
+                "level": "info",
+                "title": f"今日饮食参考：{food:g} g",
+                "body": "日粮应随体重、年龄与活动量调整。换粮请循序渐进；若食欲突然下降超过一天，建议观察并必要时就医。",
+                "actions": [{"label": "更新饮食", "kind": "quick", "target": "food"}],
+            }
+        )
+
+    recent_symptom = next(
+        (
+            m
+            for m in memories
+            if (m.get("memory_type") in ("symptom", "observe"))
+            or ("symptom" in (m.get("tags") or []))
+        ),
+        None,
+    )
+    if recent_symptom:
+        tips.append(
+            {
+                "id": "follow_symptom",
+                "level": "watch",
+                "title": "记忆库里有近期健康相关记录",
+                "body": (
+                    f"「{recent_symptom.get('title') or '健康观察'}」— "
+                    "可对照今天状态；若症状反复或加重，优先联系兽医。"
+                ),
+                "actions": [
+                    {"label": "打开记忆", "kind": "tab", "target": "memory"},
+                    {"label": "健康观察", "kind": "tab", "target": "observe"},
+                ],
+            }
+        )
+
+    tips.append(
+        {
+            "id": "safety",
+            "level": "info",
+            "title": "这些建议不能替代兽医诊断",
+            "body": "PawPlan 根据你录入的真实记录做一般性护理提示。紧急情况（呼吸困难、持续呕吐、抽搐等）请立即就医。",
+            "actions": [{"label": "去问 Agent", "kind": "agent", "query": f"根据 {name} 最近的体重和运动记录，给我一些日常护理建议"}],
+        }
+    )
+    return tips[:5]
+
+
 def dashboard_for_pet(pet_id: str) -> dict[str, Any]:
     pet = get_pet(pet_id)
     if not pet:
@@ -332,6 +469,8 @@ def dashboard_for_pet(pet_id: str) -> dict[str, Any]:
         for r in records
         if r.get("weight_kg") is not None
     ]
+    memories = list_memories(pet_id, limit=30)
+    suggestions = build_care_suggestions(pet, records, memories, weight_series)
     return {
         "pet": pet,
         "latest": {
@@ -342,7 +481,8 @@ def dashboard_for_pet(pet_id: str) -> dict[str, Any]:
         },
         "weight_series": weight_series,
         "records": records,
-        "memories": list_memories(pet_id, limit=30),
+        "memories": memories,
+        "suggestions": suggestions,
     }
 
 

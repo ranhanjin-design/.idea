@@ -7,217 +7,451 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            brand: { 500: '#f97316', 600: '#ea580c', 50: '#fff7ed' },
-            ink: { 900: '#18181b', 600: '#52525b', 400: '#a1a1aa' }
+            brand: { 500: '#f97316', 600: '#ea580c', 50: '#fff7ed', 100: '#ffedd5' },
+            ink: { 950: '#09090b', 900: '#18181b', 600: '#52525b', 400: '#a1a1aa', 200: '#e4e4e7', 100: '#f4f4f5', 50: '#fafafa' }
           },
-          fontFamily: { sans: ['Quicksand', 'system-ui', 'sans-serif'] }
+          fontFamily: { sans: ['"DM Sans"', 'system-ui', 'sans-serif'] }
         }
       }
     }
   </script>
   <style>
-    body { font-family: Quicksand, system-ui, sans-serif; background: #fafafa; }
-    .card { background: #fff; border: 1px solid #f4f4f5; border-radius: 1.25rem; }
+    :root { --safe-bottom: env(safe-area-inset-bottom, 0px); }
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: "DM Sans", system-ui, sans-serif;
+      background: linear-gradient(180deg, #fff8f1 0%, #fafafa 28%, #f4f4f5 100%);
+      min-height: 100%;
+    }
+    .shell { max-width: 42rem; margin: 0 auto; padding: 1rem 1rem calc(5.5rem + var(--safe-bottom)); }
+    .card {
+      background: #fff;
+      border: 1px solid rgba(24,24,27,.06);
+      border-radius: 1.35rem;
+      box-shadow: 0 1px 2px rgba(24,24,27,.04);
+    }
+    .press { transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+    .press:active { transform: scale(.98); }
+    .stat-chip {
+      border-radius: 1rem; padding: .85rem .9rem; text-align: left; width: 100%;
+      background: #fafafa; border: 1px solid #f4f4f5;
+    }
+    .stat-chip:hover { background: #fff7ed; border-color: #fed7aa; }
+    .stat-chip.active { background: #fff7ed; border-color: #fb923c; box-shadow: 0 0 0 3px rgba(249,115,22,.12); }
+    .tab-rail {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem;
+      background: rgba(255,255,255,.85); backdrop-filter: blur(12px);
+      border: 1px solid rgba(24,24,27,.08); border-radius: 1.25rem; padding: .35rem;
+    }
+    .tab-btn {
+      display: flex; flex-direction: column; align-items: center; gap: .15rem;
+      padding: .55rem .25rem; border-radius: 1rem; font-size: .68rem; font-weight: 600;
+      color: #71717a; transition: .15s;
+    }
     .tab-btn.active { background: #18181b; color: #fff; }
-    .bubble-user { background: #f4f4f5; border-radius: 1rem; }
-    .bubble-ai { background: #f4f4f5; border-radius: 1rem; }
-    #observePreview { max-height: 140px; object-fit: cover; }
+    .tab-btn i, .tab-btn svg { width: 1.05rem; height: 1.05rem; }
+    .bottom-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      padding: .65rem 1rem calc(.65rem + var(--safe-bottom));
+      background: rgba(255,255,255,.92); backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(24,24,27,.06);
+    }
+    .bottom-inner { max-width: 42rem; margin: 0 auto; display: flex; gap: .5rem; align-items: center; }
+    .fab {
+      width: 3rem; height: 3rem; border-radius: 9999px; flex-shrink: 0;
+      background: #f97316; color: #fff; display: grid; place-items: center;
+      box-shadow: 0 8px 20px rgba(249,115,22,.35);
+    }
+    .panel { animation: rise .22s ease; }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(5.2rem + var(--safe-bottom));
+      transform: translateX(-50%) translateY(12px); opacity: 0;
+      background: #18181b; color: #fff; font-size: .8125rem; font-weight: 600;
+      padding: .7rem 1rem; border-radius: 9999px; z-index: 60;
+      transition: .2s ease; pointer-events: none; white-space: nowrap;
+      box-shadow: 0 10px 30px rgba(0,0,0,.18);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .sheet-mask {
+      position: fixed; inset: 0; background: rgba(9,9,11,.35); z-index: 50;
+      opacity: 0; pointer-events: none; transition: .2s;
+    }
+    .sheet-mask.open { opacity: 1; pointer-events: auto; }
+    .sheet {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 51;
+      background: #fff; border-radius: 1.5rem 1.5rem 0 0;
+      padding: 1rem 1rem calc(1.25rem + var(--safe-bottom));
+      transform: translateY(110%); transition: transform .25s ease;
+      max-height: 85vh; overflow: auto;
+      box-shadow: 0 -12px 40px rgba(0,0,0,.12);
+    }
+    .sheet.open { transform: none; }
+    .sheet-handle { width: 2.5rem; height: .3rem; border-radius: 9999px; background: #e4e4e7; margin: 0 auto .85rem; }
+    .chip {
+      display: inline-flex; align-items: center; gap: .35rem;
+      padding: .45rem .8rem; border-radius: 9999px; font-size: .75rem; font-weight: 600;
+      border: 1px solid #e4e4e7; background: #fff; color: #3f3f46; transition: .15s;
+    }
+    .chip:hover { border-color: #fdba74; background: #fff7ed; }
+    .chip.on { background: #18181b; color: #fff; border-color: #18181b; }
+    .range-btn.on { background: #18181b; color: #fff; border-color: #18181b; }
+    .stepper {
+      display: flex; align-items: center; gap: .5rem;
+      background: #fafafa; border: 1px solid #f4f4f5; border-radius: 1rem; padding: .35rem;
+    }
+    .stepper button {
+      width: 2.25rem; height: 2.25rem; border-radius: .85rem; background: #fff;
+      border: 1px solid #e4e4e7; font-size: 1.1rem; font-weight: 700; color: #3f3f46;
+    }
+    .stepper input {
+      width: 100%; text-align: center; font-weight: 700; font-size: 1.15rem;
+      background: transparent; outline: none;
+    }
+    .dropzone {
+      border: 1.5px dashed #d4d4d8; border-radius: 1.1rem; padding: 1rem;
+      background: #fafafa; transition: .15s; cursor: pointer;
+    }
+    .dropzone.drag { border-color: #fb923c; background: #fff7ed; }
+    .msg-row { display: flex; gap: .75rem; align-items: flex-start; animation: rise .2s ease; }
+    .msg-row.user { flex-direction: row; }
+    .follow-chip {
+      display: inline-flex; padding: .5rem .85rem; border-radius: 9999px;
+      background: #fff; border: 1px solid #e4e4e7; font-size: .75rem; font-weight: 600;
+      color: #3f3f46; margin: .2rem .2rem 0 0;
+    }
+    .follow-chip:hover { border-color: #f97316; color: #c2410c; background: #fff7ed; }
+    .typing span {
+      display: inline-block; width: .35rem; height: .35rem; margin: 0 .1rem;
+      border-radius: 9999px; background: #a1a1aa; animation: bounce 1s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: .15s; }
+    .typing span:nth-child(3) { animation-delay: .3s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: .4; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    .log-row { transition: background .15s; }
+    .log-row:hover { background: #fff7ed; }
+    .mem-card { transition: transform .15s, box-shadow .15s; }
+    .mem-card:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(24,24,27,.06); }
+    .suggest-card { border-left: 3px solid #e4e4e7; }
+    .suggest-card.level-positive { border-left-color: #22c55e; background: linear-gradient(90deg, #f0fdf4, #fff); }
+    .suggest-card.level-watch { border-left-color: #f59e0b; background: linear-gradient(90deg, #fffbeb, #fff); }
+    .suggest-card.level-info { border-left-color: #3b82f6; background: linear-gradient(90deg, #eff6ff, #fff); }
+    .suggest-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .65rem; }
+    input[type=date], input[type=number], input[type=text], textarea, select {
+      font: inherit;
+    }
+    .field {
+      width: 100%; border: 1px solid #e4e4e7; border-radius: .9rem;
+      padding: .7rem .85rem; background: #fff; outline: none;
+    }
+    .field:focus { border-color: #fb923c; box-shadow: 0 0 0 3px rgba(249,115,22,.12); }
   </style>
 </head>
-<body class="h-full text-ink-900">
-  <div class="min-h-full max-w-5xl mx-auto px-4 py-5 pb-24">
-    <!-- top nav -->
-    <div class="flex items-center justify-between mb-5">
-      <div class="flex items-center gap-2 text-sm font-semibold">
-        <a href="/" class="text-ink-400 hover:text-brand-600">Agent</a>
-        <span class="text-ink-400">/</span>
-        <a href="/explore" class="text-ink-400 hover:text-brand-600">Map</a>
-        <span class="text-ink-400">/</span>
-        <span>Health</span>
+<body class="text-ink-900">
+  <div class="shell">
+    <!-- top -->
+    <header class="flex items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-1.5 text-[13px] font-semibold">
+        <a href="/" class="press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200 text-ink-600 hover:text-brand-600">
+          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Agent
+        </a>
+        <a href="/explore" class="press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-zinc-200 text-ink-600 hover:text-brand-600">
+          <i data-lucide="map" class="w-3.5 h-3.5"></i> Map
+        </a>
       </div>
-      <select id="petSelect" class="text-sm border border-zinc-200 rounded-full px-3 py-1.5 bg-white"></select>
-    </div>
+      <button id="petSwitcher" class="press inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-white border border-zinc-200 shadow-sm">
+        <img id="petAvatarMini" src="/static/buddy_avatar.svg" class="w-7 h-7 rounded-lg object-cover" alt="" />
+        <span id="petSwitchLabel" class="text-sm font-semibold max-w-[7rem] truncate">Buddy</span>
+        <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-ink-400"></i>
+      </button>
+      <select id="petSelect" class="sr-only" aria-hidden="true"></select>
+    </header>
 
-    <!-- profile header -->
-    <section class="card p-5 mb-4">
+    <!-- profile -->
+    <section class="card p-5 mb-3">
       <div class="flex items-start gap-4">
-        <img id="petAvatar" src="/static/buddy_avatar.svg" alt="" class="w-16 h-16 rounded-2xl object-cover bg-orange-50" />
-        <div class="flex-1 min-w-0">
+        <button id="avatarBtn" class="press relative shrink-0" title="Quick log">
+          <img id="petAvatar" src="/static/buddy_avatar.svg" alt="" class="w-[4.25rem] h-[4.25rem] rounded-2xl object-cover bg-orange-50 ring-2 ring-white shadow" />
+          <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-brand-500 text-white grid place-items-center shadow">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          </span>
+        </button>
+        <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
-            <h1 id="petName" class="text-2xl font-bold tracking-tight">—</h1>
-            <span id="exampleBadge" class="hidden text-xs px-2.5 py-0.5 rounded-full bg-zinc-100 text-ink-600">Example profile</span>
+            <h1 id="petName" class="text-[1.65rem] font-bold tracking-tight leading-none">—</h1>
+            <span id="exampleBadge" class="hidden text-[11px] px-2.5 py-1 rounded-full bg-zinc-100 text-ink-600 font-medium">Example profile</span>
           </div>
-          <p id="petMeta" class="text-sm text-ink-400 mt-1"></p>
+          <p id="petMeta" class="text-sm text-ink-400 mt-1.5"></p>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            <button class="chip press" data-quick="weight"><i data-lucide="scale" class="w-3.5 h-3.5"></i> 记体重</button>
+            <button class="chip press" data-quick="food"><i data-lucide="utensils" class="w-3.5 h-3.5"></i> 记饮食</button>
+            <button class="chip press" data-quick="exercise"><i data-lucide="footprints" class="w-3.5 h-3.5"></i> 记运动</button>
+          </div>
         </div>
       </div>
-      <div class="grid grid-cols-3 gap-3 mt-5">
-        <div>
-          <div class="text-xs text-ink-400">Body weight</div>
-          <div class="text-xl font-bold mt-0.5"><span id="statWeight">—</span> <span class="text-sm font-medium text-ink-400">kg</span></div>
-        </div>
-        <div>
-          <div class="text-xs text-ink-400">Daily food</div>
-          <div class="text-xl font-bold mt-0.5"><span id="statFood">—</span> <span class="text-sm font-medium text-ink-400">g</span></div>
-        </div>
-        <div>
-          <div class="text-xs text-ink-400">Exercise</div>
-          <div class="text-xl font-bold mt-0.5"><span id="statExercise">—</span> <span class="text-sm font-medium text-ink-400">min</span></div>
-        </div>
+
+      <div class="grid grid-cols-3 gap-2 mt-5">
+        <button class="stat-chip press" data-quick="weight" id="statWeightCard">
+          <div class="text-[11px] text-ink-400 font-medium">Body weight</div>
+          <div class="text-[1.35rem] font-bold mt-0.5 leading-tight"><span id="statWeight">—</span> <span class="text-sm font-medium text-ink-400">kg</span></div>
+        </button>
+        <button class="stat-chip press" data-quick="food" id="statFoodCard">
+          <div class="text-[11px] text-ink-400 font-medium">Daily food</div>
+          <div class="text-[1.35rem] font-bold mt-0.5 leading-tight"><span id="statFood">—</span> <span class="text-sm font-medium text-ink-400">g</span></div>
+        </button>
+        <button class="stat-chip press" data-quick="exercise" id="statExerciseCard">
+          <div class="text-[11px] text-ink-400 font-medium">Exercise</div>
+          <div class="text-[1.35rem] font-bold mt-0.5 leading-tight"><span id="statExercise">—</span> <span class="text-sm font-medium text-ink-400">min</span></div>
+        </button>
       </div>
     </section>
 
     <!-- tabs -->
-    <div class="flex gap-2 mb-4">
-      <button class="tab-btn active text-sm font-semibold px-4 py-2 rounded-full" data-tab="dashboard">Dashboard</button>
-      <button class="tab-btn text-sm font-semibold px-4 py-2 rounded-full bg-white border border-zinc-200" data-tab="memory">Memory</button>
-      <button class="tab-btn text-sm font-semibold px-4 py-2 rounded-full bg-white border border-zinc-200" data-tab="observe">Observe</button>
-      <button class="tab-btn text-sm font-semibold px-4 py-2 rounded-full bg-white border border-zinc-200" data-tab="log">Add log</button>
-    </div>
+    <nav class="tab-rail mb-3" role="tablist">
+      <button class="tab-btn active press" data-tab="dashboard"><i data-lucide="layout-dashboard"></i>概览</button>
+      <button class="tab-btn press" data-tab="memory"><i data-lucide="book-heart"></i>记忆</button>
+      <button class="tab-btn press" data-tab="observe"><i data-lucide="sparkles"></i>观察</button>
+      <button class="tab-btn press" data-tab="log"><i data-lucide="clipboard-plus"></i>记录</button>
+    </nav>
 
     <!-- dashboard -->
-    <section id="panel-dashboard" class="space-y-4">
-      <div class="card p-5">
-        <div class="flex items-center justify-between mb-3">
+    <section id="panel-dashboard" class="panel space-y-3">
+      <!-- Care suggestions: primary output area based on real logs -->
+      <div class="card p-4 sm:p-5">
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-brand-50 text-brand-600 grid place-items-center">
+                <i data-lucide="lightbulb" class="w-4 h-4"></i>
+              </span>
+              <h2 class="font-bold">护理建议</h2>
+            </div>
+            <p id="suggestSub" class="text-xs text-ink-400 mt-1.5 pl-10">根据真实体重 / 饮食 / 运动记录生成 · 非兽医诊断</p>
+          </div>
+          <button id="btnRefreshTips" class="chip press shrink-0" title="刷新建议">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 刷新
+          </button>
+        </div>
+        <div id="suggestionsList" class="space-y-2.5"></div>
+        <button id="btnAskAgentTips" class="press mt-3 w-full rounded-xl border border-zinc-200 bg-white py-2.5 text-sm font-semibold text-ink-700 hover:bg-brand-50 hover:border-brand-500/40">
+          把这些记录发给 Agent 再问一遍 →
+        </button>
+      </div>
+
+      <div class="card p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
           <h2 class="font-bold">Weight tracking</h2>
-          <span class="text-xs text-ink-400">from daily records</span>
+          <div class="flex items-center gap-1">
+            <button class="chip range-btn press on" data-range="all">All</button>
+            <button class="chip range-btn press" data-range="5">5W</button>
+            <button class="chip range-btn press" data-range="3">3W</button>
+          </div>
         </div>
-        <div class="h-56">
+        <div class="h-56 relative">
           <canvas id="weightChart"></canvas>
+          <div id="chartEmpty" class="hidden absolute inset-0 grid place-items-center text-sm text-ink-400">还没有体重数据，点上方「记体重」开始</div>
         </div>
+        <p id="trendHint" class="text-xs text-ink-400 mt-3"></p>
       </div>
-      <div class="card p-5">
-        <h2 class="font-bold mb-3">Recent logs</h2>
-        <div id="recentLogs" class="space-y-2 text-sm"></div>
+
+      <div class="card p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold">Recent logs</h2>
+          <button id="btnGotoLog" class="text-xs font-semibold text-brand-600 press">全部记录 →</button>
+        </div>
+        <div id="recentLogs" class="divide-y divide-zinc-100"></div>
       </div>
     </section>
 
-    <!-- memory library -->
-    <section id="panel-memory" class="hidden space-y-4">
-      <div class="card p-5">
-        <h2 class="font-bold mb-3">Add a memory</h2>
-        <div class="grid gap-2 sm:grid-cols-2">
-          <input id="memTitle" class="border border-zinc-200 rounded-xl px-3 py-2 text-sm" placeholder="Title" />
-          <select id="memType" class="border border-zinc-200 rounded-xl px-3 py-2 text-sm">
-            <option value="note">Note</option>
-            <option value="vet">Vet visit</option>
-            <option value="vaccine">Vaccine / deworm</option>
-            <option value="symptom">Symptom</option>
-            <option value="milestone">Milestone</option>
-          </select>
-        </div>
-        <textarea id="memBody" rows="3" class="mt-2 w-full border border-zinc-200 rounded-xl px-3 py-2 text-sm" placeholder="What happened?"></textarea>
-        <div class="mt-2 flex gap-2">
-          <input id="memDate" type="date" class="border border-zinc-200 rounded-xl px-3 py-2 text-sm" />
-          <button id="btnAddMemory" class="ml-auto bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold px-4 py-2 rounded-xl">Save memory</button>
-        </div>
+    <!-- memory -->
+    <section id="panel-memory" class="panel hidden space-y-3">
+      <div class="flex gap-1.5 overflow-x-auto pb-1" id="memFilters">
+        <button class="chip on press" data-filter="all">全部</button>
+        <button class="chip press" data-filter="note">笔记</button>
+        <button class="chip press" data-filter="vet">就医</button>
+        <button class="chip press" data-filter="symptom">症状</button>
+        <button class="chip press" data-filter="milestone">里程碑</button>
+        <button class="chip press" data-filter="observe">观察</button>
       </div>
-      <div id="memoryList" class="space-y-3"></div>
+      <button id="btnOpenMemorySheet" class="card press w-full p-4 text-left flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 grid place-items-center"><i data-lucide="plus" class="w-5 h-5"></i></span>
+        <span>
+          <span class="block font-bold text-sm">写一条记忆</span>
+          <span class="block text-xs text-ink-400 mt-0.5">就医、症状、日常小事都能记</span>
+        </span>
+      </button>
+      <div id="memoryList" class="space-y-2.5"></div>
     </section>
 
-    <!-- observe (multimodal basic) -->
-    <section id="panel-observe" class="hidden space-y-4">
-      <div class="card p-5">
-        <div class="flex items-center gap-2 mb-2">
-          <i data-lucide="sparkles" class="w-4 h-4 text-brand-500"></i>
-          <h2 class="font-bold">PawPlan Health Assistant</h2>
+    <!-- observe -->
+    <section id="panel-observe" class="panel hidden">
+      <div class="card overflow-hidden flex flex-col" style="min-height: 28rem;">
+        <div class="px-4 pt-4 pb-2 border-b border-zinc-100">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-brand-500"></i>
+            <h2 class="font-bold">PawPlan Health Assistant</h2>
+          </div>
+          <p class="text-xs text-ink-400 mt-1">上传照片提问。只描述可见现象并追问，不做确诊。</p>
         </div>
-        <p class="text-xs text-ink-400 mb-4">Upload a photo + ask. We describe visible signs and suggest next questions — never a diagnosis.</p>
-        <div id="observeChat" class="space-y-3 mb-4 max-h-80 overflow-y-auto"></div>
-        <div class="flex flex-wrap items-center gap-3 mb-3">
-          <label class="text-sm font-medium px-3 py-2 rounded-xl border border-dashed border-zinc-300 cursor-pointer hover:bg-zinc-50">
+        <div id="observeChat" class="flex-1 overflow-y-auto px-4 py-4 space-y-4" style="max-height: 22rem;"></div>
+        <div id="followups" class="px-4 pb-2 flex flex-wrap"></div>
+        <div class="p-3 border-t border-zinc-100 bg-zinc-50/80">
+          <div id="dropzone" class="dropzone mb-2 hidden">
+            <div class="flex items-center gap-3">
+              <img id="observePreview" class="w-14 h-14 rounded-xl object-cover hidden" alt="" />
+              <div class="min-w-0 flex-1">
+                <div id="dropHint" class="text-sm font-semibold">拖入或选择照片</div>
+                <div class="text-xs text-ink-400">支持 jpg / png，最大 8MB</div>
+              </div>
+              <button type="button" id="btnClearImg" class="hidden text-xs font-semibold text-ink-400 press">移除</button>
+            </div>
+          </div>
+          <div class="flex items-end gap-2">
+            <button type="button" id="btnPickImg" class="press w-10 h-10 rounded-xl bg-white border border-zinc-200 grid place-items-center shrink-0" title="上传照片">
+              <i data-lucide="image-plus" class="w-4.5 h-4.5"></i>
+            </button>
             <input id="observeFile" type="file" accept="image/*" class="hidden" />
-            Choose photo
-          </label>
-          <img id="observePreview" class="hidden rounded-xl border border-zinc-200" alt="preview" />
-        </div>
-        <div class="flex gap-2">
-          <input id="observeQ" class="flex-1 border border-zinc-200 rounded-xl px-3 py-2 text-sm" placeholder="e.g. 牙齿上有黄褐色的东西，是牙结石吗？" />
-          <button id="btnObserve" class="bg-zinc-900 text-white text-sm font-semibold px-4 py-2 rounded-xl">Ask</button>
+            <textarea id="observeQ" rows="1" class="field flex-1 resize-none !py-2.5" placeholder="描述你看到的情况…"></textarea>
+            <button id="btnObserve" class="press w-10 h-10 rounded-xl bg-ink-900 text-white grid place-items-center shrink-0 disabled:opacity-40">
+              <i data-lucide="arrow-up" class="w-4.5 h-4.5"></i>
+            </button>
+          </div>
+          <div class="mt-2 flex gap-1.5 overflow-x-auto">
+            <button class="chip press example-q" data-q="我的狗牙齿上有些黄褐色的东西，是牙结石吗？">牙结石？</button>
+            <button class="chip press example-q" data-q="狗狗脚趾缝有点红肿，需要担心吗？">脚掌红肿</button>
+            <button class="chip press example-q" data-q="耳朵里有点味道，是耳炎吗？">耳朵异味</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- add log -->
-    <section id="panel-log" class="hidden">
-      <div class="card p-5 space-y-3">
-        <h2 class="font-bold">Daily record</h2>
-        <div class="grid sm:grid-cols-2 gap-3">
-          <label class="text-sm">Date<input id="logDate" type="date" class="mt-1 w-full border border-zinc-200 rounded-xl px-3 py-2" /></label>
-          <label class="text-sm">Weight (kg)<input id="logWeight" type="number" step="0.1" class="mt-1 w-full border border-zinc-200 rounded-xl px-3 py-2" /></label>
-          <label class="text-sm">Food (g)<input id="logFood" type="number" step="1" class="mt-1 w-full border border-zinc-200 rounded-xl px-3 py-2" /></label>
-          <label class="text-sm">Exercise (min)<input id="logExercise" type="number" step="1" class="mt-1 w-full border border-zinc-200 rounded-xl px-3 py-2" /></label>
+    <!-- full log form -->
+    <section id="panel-log" class="panel hidden">
+      <div class="card p-5 space-y-4">
+        <h2 class="font-bold">今日记录</h2>
+        <label class="block text-sm font-medium text-ink-600">日期
+          <input id="logDate" type="date" class="field mt-1" />
+        </label>
+        <div>
+          <div class="text-sm font-medium text-ink-600 mb-1.5">体重 (kg)</div>
+          <div class="stepper">
+            <button type="button" data-step="logWeight" data-delta="-0.1">−</button>
+            <input id="logWeight" type="number" step="0.1" inputmode="decimal" placeholder="28.5" />
+            <button type="button" data-step="logWeight" data-delta="0.1">+</button>
+          </div>
         </div>
-        <label class="text-sm block">Notes<textarea id="logNotes" rows="2" class="mt-1 w-full border border-zinc-200 rounded-xl px-3 py-2"></textarea></label>
-        <button id="btnSaveLog" class="bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold px-4 py-2 rounded-xl">Save log</button>
+        <div>
+          <div class="text-sm font-medium text-ink-600 mb-1.5">饮食 (g)</div>
+          <div class="stepper">
+            <button type="button" data-step="logFood" data-delta="-10">−</button>
+            <input id="logFood" type="number" step="1" inputmode="numeric" placeholder="320" />
+            <button type="button" data-step="logFood" data-delta="10">+</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-sm font-medium text-ink-600 mb-1.5">运动 (min)</div>
+          <div class="stepper">
+            <button type="button" data-step="logExercise" data-delta="-5">−</button>
+            <input id="logExercise" type="number" step="1" inputmode="numeric" placeholder="45" />
+            <button type="button" data-step="logExercise" data-delta="5">+</button>
+          </div>
+        </div>
+        <label class="block text-sm font-medium text-ink-600">备注
+          <textarea id="logNotes" rows="2" class="field mt-1" placeholder="今天精神怎么样？"></textarea>
+        </label>
+        <button id="btnSaveLog" class="press w-full bg-brand-500 hover:bg-brand-600 text-white font-semibold py-3 rounded-xl">保存记录</button>
       </div>
     </section>
   </div>
 
+  <!-- bottom quick bar -->
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <button id="fabQuick" class="fab press" title="快捷记录"><i data-lucide="plus" class="w-5 h-5"></i></button>
+      <div class="flex-1 grid grid-cols-3 gap-1.5">
+        <button class="press rounded-xl bg-zinc-100 py-2.5 text-xs font-semibold" data-quick="weight">体重</button>
+        <button class="press rounded-xl bg-zinc-100 py-2.5 text-xs font-semibold" data-quick="food">饮食</button>
+        <button class="press rounded-xl bg-zinc-100 py-2.5 text-xs font-semibold" data-quick="exercise">运动</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- quick log sheet -->
+  <div id="sheetMask" class="sheet-mask"></div>
+  <div id="quickSheet" class="sheet">
+    <div class="sheet-handle"></div>
+    <h3 id="sheetTitle" class="font-bold text-lg mb-1">快捷记录</h3>
+    <p id="sheetSub" class="text-sm text-ink-400 mb-4">会写入今天的日常记录</p>
+    <div id="sheetFieldWrap"></div>
+    <button id="btnSheetSave" class="press mt-4 w-full bg-brand-500 text-white font-semibold py-3 rounded-xl">保存</button>
+  </div>
+
+  <!-- memory sheet -->
+  <div id="memorySheet" class="sheet">
+    <div class="sheet-handle"></div>
+    <h3 class="font-bold text-lg mb-3">写一条记忆</h3>
+    <div class="space-y-2.5">
+      <input id="memTitle" class="field" placeholder="标题" />
+      <select id="memType" class="field">
+        <option value="note">笔记</option>
+        <option value="vet">就医</option>
+        <option value="vaccine">疫苗 / 驱虫</option>
+        <option value="symptom">症状</option>
+        <option value="milestone">里程碑</option>
+      </select>
+      <textarea id="memBody" rows="3" class="field" placeholder="发生了什么？"></textarea>
+      <input id="memDate" type="date" class="field" />
+      <button id="btnAddMemory" class="press w-full bg-ink-900 text-white font-semibold py-3 rounded-xl">保存到记忆库</button>
+    </div>
+  </div>
+
+  <!-- pet picker sheet -->
+  <div id="petSheet" class="sheet">
+    <div class="sheet-handle"></div>
+    <h3 class="font-bold text-lg mb-3">选择宠物</h3>
+    <div id="petPickerList" class="space-y-2"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
   <script>
     let pets = [];
     let currentPetId = null;
+    let dashboard = null;
     let weightChart = null;
     let observeFile = null;
+    let chartRange = 'all';
+    let memFilter = 'all';
+    let quickKind = 'weight';
+    let sending = false;
+    let openSheetName = null;
 
     const $ = (id) => document.getElementById(id);
 
     function fmt(n, digits = 1) {
       if (n === null || n === undefined || n === '') return '—';
-      return Number(n).toFixed(digits).replace(/\.0$/, '');
+      const x = Number(n);
+      return Number.isInteger(x) ? String(x) : x.toFixed(digits);
     }
 
-    async function api(path, opts) {
-      const res = await fetch(path, opts);
-      if (!res.ok) {
-        const t = await res.text();
-        throw new Error(t || res.statusText);
-      }
-      return res.json();
-    }
-
-    function switchTab(name) {
-      document.querySelectorAll('.tab-btn').forEach((b) => {
-        const on = b.dataset.tab === name;
-        b.classList.toggle('active', on);
-        b.classList.toggle('bg-white', !on);
-        b.classList.toggle('border', !on);
-        b.classList.toggle('border-zinc-200', !on);
-      });
-      ['dashboard', 'memory', 'observe', 'log'].forEach((t) => {
-        $('panel-' + t).classList.toggle('hidden', t !== name);
-      });
-    }
-
-    document.querySelectorAll('.tab-btn').forEach((b) => {
-      b.addEventListener('click', () => switchTab(b.dataset.tab));
-    });
-
-    function renderMemories(memories) {
-      const box = $('memoryList');
-      if (!memories.length) {
-        box.innerHTML = '<div class="card p-5 text-sm text-ink-400">No memories yet.</div>';
-        return;
-      }
-      box.innerHTML = memories.map((m) => `
-        <article class="card p-4">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <div class="text-xs uppercase tracking-wide text-ink-400">${m.memory_type || 'note'}</div>
-              <h3 class="font-bold mt-0.5">${escapeHtml(m.title || 'Untitled')}</h3>
-            </div>
-            <div class="text-xs text-ink-400 whitespace-nowrap">${escapeHtml(m.event_date || '')}</div>
-          </div>
-          <p class="text-sm text-ink-600 mt-2 whitespace-pre-wrap">${escapeHtml(m.body || '')}</p>
-          ${m.image_path ? `<img src="${m.image_path}" class="mt-3 rounded-xl max-h-40 object-cover" alt="" />` : ''}
-          ${(m.tags || []).length ? `<div class="mt-2 flex flex-wrap gap-1">${m.tags.map(t => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-100 text-ink-600">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
-        </article>
-      `).join('');
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 1800);
     }
 
     function escapeHtml(s) {
@@ -226,12 +460,233 @@
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    function renderChart(series) {
-      const labels = series.map((p, i) => {
-        if (series.length <= 8) return 'Week ' + (i + 1);
-        return p.date;
+    async function api(path, opts) {
+      const res = await fetch(path, opts);
+      if (!res.ok) throw new Error((await res.text()) || res.statusText);
+      return res.json();
+    }
+
+    function openSheet(name) {
+      closeSheet();
+      openSheetName = name;
+      $('sheetMask').classList.add('open');
+      const map = { quick: 'quickSheet', memory: 'memorySheet', pet: 'petSheet' };
+      $(map[name]).classList.add('open');
+    }
+
+    function closeSheet() {
+      openSheetName = null;
+      $('sheetMask').classList.remove('open');
+      ['quickSheet', 'memorySheet', 'petSheet'].forEach((id) => $(id).classList.remove('open'));
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+      ['dashboard', 'memory', 'observe', 'log'].forEach((t) => {
+        const el = $('panel-' + t);
+        const on = t === name;
+        el.classList.toggle('hidden', !on);
+        if (on) {
+          el.classList.remove('panel');
+          void el.offsetWidth;
+          el.classList.add('panel');
+        }
       });
-      const data = series.map((p) => p.weight_kg);
+      if (name === 'observe') ensureObserveWelcome();
+      lucide.createIcons();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    $('btnGotoLog')?.addEventListener('click', () => switchTab('log'));
+    $('sheetMask').addEventListener('click', closeSheet);
+    $('btnRefreshTips')?.addEventListener('click', async () => {
+      if (!currentPetId) return;
+      await loadDashboard(currentPetId);
+      toast('建议已更新');
+    });
+    $('btnAskAgentTips')?.addEventListener('click', () => {
+      const name = dashboard?.pet?.name || '我家狗狗';
+      const latest = dashboard?.latest || {};
+      const q = `${name} 最近体重 ${latest.weight_kg ?? '未知'} kg，饮食 ${latest.food_g ?? '未知'} g，运动 ${latest.exercise_min ?? '未知'} 分钟。根据这些记录给我日常护理建议。`;
+      window.location.href = '/?q=' + encodeURIComponent(q);
+    });
+
+    function openQuick(kind) {
+      quickKind = kind;
+      const latest = dashboard?.latest || {};
+      const titles = {
+        weight: ['记体重', '单位 kg，点 +/- 微调'],
+        food: ['记饮食', '单位 g'],
+        exercise: ['记运动', '单位 分钟'],
+      };
+      $('sheetTitle').textContent = titles[kind][0];
+      $('sheetSub').textContent = titles[kind][1];
+      const defaults = {
+        weight: latest.weight_kg ?? 28.5,
+        food: latest.food_g ?? 320,
+        exercise: latest.exercise_min ?? 45,
+      };
+      const step = kind === 'weight' ? 0.1 : kind === 'food' ? 10 : 5;
+      const unit = kind === 'weight' ? 'kg' : kind === 'food' ? 'g' : 'min';
+      $('sheetFieldWrap').innerHTML = `
+        <div class="stepper">
+          <button type="button" id="sheetMinus">−</button>
+          <input id="sheetValue" type="number" step="${step}" value="${defaults[kind]}" />
+          <button type="button" id="sheetPlus">+</button>
+        </div>
+        <div class="text-center text-xs text-ink-400 mt-2">${unit}</div>`;
+      $('sheetMinus').onclick = () => nudge('sheetValue', -step);
+      $('sheetPlus').onclick = () => nudge('sheetValue', step);
+      document.querySelectorAll('.stat-chip').forEach((c) => c.classList.toggle('active', c.dataset.quick === kind));
+      openSheet('quick');
+      lucide.createIcons();
+    }
+
+    function nudge(id, delta) {
+      const el = $(id);
+      const cur = Number(el.value || 0);
+      const next = Math.round((cur + delta) * 10) / 10;
+      el.value = String(next);
+    }
+
+    document.querySelectorAll('[data-quick]').forEach((el) => {
+      el.addEventListener('click', () => openQuick(el.dataset.quick));
+    });
+    $('avatarBtn').addEventListener('click', () => openQuick('weight'));
+    $('fabQuick').addEventListener('click', () => openQuick(quickKind || 'weight'));
+
+    $('btnSheetSave').addEventListener('click', async () => {
+      const v = Number($('sheetValue').value);
+      if (Number.isNaN(v)) return toast('请输入有效数字');
+      const payload = {
+        pet_id: currentPetId,
+        record_date: new Date().toISOString().slice(0, 10),
+        weight_kg: dashboard?.latest?.weight_kg ?? null,
+        food_g: dashboard?.latest?.food_g ?? null,
+        exercise_min: dashboard?.latest?.exercise_min ?? null,
+      };
+      if (quickKind === 'weight') payload.weight_kg = v;
+      if (quickKind === 'food') payload.food_g = v;
+      if (quickKind === 'exercise') payload.exercise_min = v;
+      try {
+        await api('/api/pets/records', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        closeSheet();
+        await loadDashboard(currentPetId);
+        toast('已保存');
+        switchTab('dashboard');
+      } catch (e) {
+        toast('保存失败');
+      }
+    });
+
+    document.querySelectorAll('[data-step]').forEach((btn) => {
+      btn.addEventListener('click', () => nudge(btn.dataset.step, Number(btn.dataset.delta)));
+    });
+
+    document.querySelectorAll('.range-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        chartRange = b.dataset.range;
+        document.querySelectorAll('.range-btn').forEach((x) => x.classList.toggle('on', x === b));
+        renderChart(dashboard?.weight_series || []);
+      });
+    });
+
+    document.querySelectorAll('#memFilters .chip').forEach((b) => {
+      b.addEventListener('click', () => {
+        memFilter = b.dataset.filter;
+        document.querySelectorAll('#memFilters .chip').forEach((x) => x.classList.toggle('on', x === b));
+        renderMemories(dashboard?.memories || []);
+      });
+    });
+
+    $('btnOpenMemorySheet').addEventListener('click', () => {
+      $('memDate').valueAsDate = new Date();
+      openSheet('memory');
+    });
+
+    $('petSwitcher').addEventListener('click', () => {
+      renderPetPicker();
+      openSheet('pet');
+    });
+
+    function renderPetPicker() {
+      $('petPickerList').innerHTML = pets.map((p) => `
+        <button class="press w-full card p-3 flex items-center gap-3 text-left ${p.pet_id === currentPetId ? 'ring-2 ring-brand-500' : ''}" data-pick="${p.pet_id}">
+          <img src="${p.avatar_url || '/static/buddy_avatar.svg'}" class="w-11 h-11 rounded-xl object-cover" alt="" />
+          <span class="min-w-0">
+            <span class="block font-bold">${escapeHtml(p.name)}</span>
+            <span class="block text-xs text-ink-400">${escapeHtml([p.breed, p.sex].filter(Boolean).join(' · '))}</span>
+          </span>
+        </button>
+      `).join('');
+      $('petPickerList').querySelectorAll('[data-pick]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          currentPetId = btn.dataset.pick;
+          $('petSelect').value = currentPetId;
+          closeSheet();
+          await loadDashboard(currentPetId);
+          toast('已切换到 ' + (pets.find((p) => p.pet_id === currentPetId)?.name || ''));
+        });
+      });
+    }
+
+    function renderMemories(memories) {
+      const list = memFilter === 'all' ? memories : memories.filter((m) => m.memory_type === memFilter);
+      const box = $('memoryList');
+      if (!list.length) {
+        box.innerHTML = `<div class="card p-8 text-center text-sm text-ink-400">这一类还没有记忆<br/><button class="mt-3 chip press" id="emptyMemAdd">写一条</button></div>`;
+        $('emptyMemAdd')?.addEventListener('click', () => openSheet('memory'));
+        lucide.createIcons();
+        return;
+      }
+      const icons = { note: 'sticky-note', vet: 'stethoscope', vaccine: 'syringe', symptom: 'activity', milestone: 'flag', observe: 'sparkles' };
+      box.innerHTML = list.map((m) => `
+        <article class="card mem-card p-4">
+          <div class="flex items-start gap-3">
+            <span class="w-9 h-9 rounded-xl bg-zinc-100 grid place-items-center shrink-0">
+              <i data-lucide="${icons[m.memory_type] || 'sticky-note'}" class="w-4 h-4 text-ink-600"></i>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-[11px] uppercase tracking-wide text-ink-400 font-semibold">${escapeHtml(m.memory_type || 'note')}</div>
+                  <h3 class="font-bold mt-0.5">${escapeHtml(m.title || 'Untitled')}</h3>
+                </div>
+                <div class="text-xs text-ink-400 whitespace-nowrap">${escapeHtml(m.event_date || '')}</div>
+              </div>
+              <p class="text-sm text-ink-600 mt-1.5 whitespace-pre-wrap line-clamp-4">${escapeHtml(m.body || '')}</p>
+              ${m.image_path ? `<img src="${m.image_path}" class="mt-3 rounded-xl max-h-40 object-cover" alt="" />` : ''}
+            </div>
+          </div>
+        </article>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function renderChart(series) {
+      let data = series.slice();
+      if (chartRange !== 'all') {
+        const n = Number(chartRange);
+        data = data.slice(-n);
+      }
+      const empty = !data.length;
+      $('chartEmpty').classList.toggle('hidden', !empty);
+      $('weightChart').classList.toggle('opacity-0', empty);
+
+      const labels = data.map((p, i) => (data.length <= 8 ? 'Week ' + (i + 1) : p.date));
+      const values = data.map((p) => p.weight_kg);
+      if (values.length >= 2) {
+        const delta = values[values.length - 1] - values[0];
+        const sign = delta > 0 ? '+' : '';
+        $('trendHint').textContent = `区间变化 ${sign}${delta.toFixed(1)} kg · 点击折线节点可查看详情`;
+      } else {
+        $('trendHint').textContent = '';
+      }
+
       const ctx = $('weightChart').getContext('2d');
       if (weightChart) weightChart.destroy();
       weightChart = new Chart(ctx, {
@@ -240,60 +695,145 @@
           labels,
           datasets: [{
             label: 'Weight',
-            data,
+            data: values,
             borderColor: '#3b82f6',
             backgroundColor: '#3b82f6',
-            tension: 0.25,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-          }]
+            tension: 0.3,
+            pointRadius: 5,
+            pointHoverRadius: 8,
+            pointHitRadius: 16,
+            borderWidth: 2.5,
+          }],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: { display: false },
             tooltip: {
-              callbacks: {
-                label: (c) => 'Weight ' + c.parsed.y + ' kg'
-              }
-            }
+              backgroundColor: '#fff',
+              titleColor: '#18181b',
+              bodyColor: '#18181b',
+              borderColor: '#e4e4e7',
+              borderWidth: 1,
+              padding: 10,
+              displayColors: true,
+              callbacks: { label: (c) => 'Weight ' + c.parsed.y + ' kg' },
+            },
           },
           scales: {
             y: {
+              grace: '8%',
               grid: { color: '#e4e4e7', borderDash: [4, 4] },
-              ticks: { callback: (v) => v + ' kg' }
+              ticks: { callback: (v) => v + ' kg' },
             },
-            x: { grid: { display: false } }
-          }
-        }
+            x: { grid: { display: false } },
+          },
+          onClick: (_e, els) => {
+            if (!els.length) return;
+            const i = els[0].index;
+            const point = data[i];
+            if (!point) return;
+            toast(`${labels[i]} · ${point.weight_kg} kg`);
+          },
+        },
       });
     }
 
+    function handleSuggestAction(action) {
+      if (!action) return;
+      if (action.kind === 'quick') openQuick(action.target || 'weight');
+      else if (action.kind === 'tab') switchTab(action.target || 'dashboard');
+      else if (action.kind === 'agent') {
+        const q = action.query || '';
+        window.location.href = '/?q=' + encodeURIComponent(q);
+      }
+    }
+
+    function renderSuggestions(list) {
+      const box = $('suggestionsList');
+      const tips = list || [];
+      if (!tips.length) {
+        box.innerHTML = '<div class="text-sm text-ink-400 py-4 text-center">暂无建议，先记几条体重或运动数据</div>';
+        return;
+      }
+      const icons = { positive: 'check-circle-2', watch: 'alert-triangle', info: 'info' };
+      box.innerHTML = tips.map((t) => `
+        <article class="suggest-card level-${escapeHtml(t.level || 'info')} rounded-xl p-3.5 border border-zinc-100/80">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="${icons[t.level] || 'info'}" class="w-4 h-4 mt-0.5 shrink-0 text-ink-600"></i>
+            <div class="min-w-0 flex-1">
+              <h3 class="font-bold text-sm leading-snug">${escapeHtml(t.title || '')}</h3>
+              <p class="text-sm text-ink-600 mt-1 leading-relaxed">${escapeHtml(t.body || '')}</p>
+              <div class="suggest-actions">
+                ${(t.actions || []).map((a, i) => `
+                  <button class="chip press tip-action" data-tip="${escapeHtml(t.id)}" data-ai="${i}">${escapeHtml(a.label || '去做')}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      box.querySelectorAll('.tip-action').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tip = tips.find((x) => x.id === btn.dataset.tip);
+          const action = tip?.actions?.[Number(btn.dataset.ai)];
+          handleSuggestAction(action);
+        });
+      });
+      lucide.createIcons();
+    }
+
     function renderLogs(records) {
-      const latest = [...records].reverse().slice(0, 6);
+      const latest = [...records].reverse().slice(0, 8);
       $('recentLogs').innerHTML = latest.map((r) => `
-        <div class="flex justify-between border-b border-zinc-100 py-2">
-          <span class="text-ink-600">${escapeHtml(r.record_date)}</span>
-          <span>${r.weight_kg != null ? r.weight_kg + ' kg' : '—'} · ${r.food_g != null ? r.food_g + ' g' : '—'} · ${r.exercise_min != null ? r.exercise_min + ' min' : '—'}</span>
-        </div>
-      `).join('') || '<div class="text-ink-400">No logs yet.</div>';
+        <button class="log-row press w-full flex justify-between items-center py-2.5 px-1 text-sm text-left rounded-lg" data-fill-log='${escapeHtml(JSON.stringify(r))}'>
+          <span class="font-medium text-ink-600">${escapeHtml(r.record_date)}</span>
+          <span class="text-ink-900 font-semibold">${r.weight_kg != null ? r.weight_kg + ' kg' : '—'} · ${r.food_g != null ? r.food_g + ' g' : '—'} · ${r.exercise_min != null ? r.exercise_min + ' min' : '—'}</span>
+        </button>
+      `).join('') || '<div class="py-6 text-center text-sm text-ink-400">暂无记录</div>';
+
+      $('recentLogs').querySelectorAll('[data-fill-log]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = JSON.parse(btn.getAttribute('data-fill-log'));
+          $('logDate').value = r.record_date || '';
+          $('logWeight').value = r.weight_kg ?? '';
+          $('logFood').value = r.food_g ?? '';
+          $('logExercise').value = r.exercise_min ?? '';
+          $('logNotes').value = r.notes || '';
+          switchTab('log');
+          toast('已载入该日记录，可修改后保存');
+        });
+      });
     }
 
     async function loadDashboard(petId) {
-      const data = await api('/api/pets/' + encodeURIComponent(petId) + '/dashboard');
-      const pet = data.pet;
+      dashboard = await api('/api/pets/' + encodeURIComponent(petId) + '/dashboard');
+      const pet = dashboard.pet;
       $('petName').textContent = pet.name;
+      $('petSwitchLabel').textContent = pet.name;
       $('petMeta').textContent = [pet.breed, pet.sex, pet.age_years != null ? (pet.age_years + ' years old') : null]
         .filter(Boolean).join(' · ');
       $('exampleBadge').classList.toggle('hidden', !pet.is_example);
-      $('petAvatar').src = pet.avatar_url || '/static/buddy_avatar.svg';
-      $('statWeight').textContent = fmt(data.latest.weight_kg);
-      $('statFood').textContent = fmt(data.latest.food_g, 0);
-      $('statExercise').textContent = fmt(data.latest.exercise_min, 0);
-      renderChart(data.weight_series || []);
-      renderLogs(data.records || []);
-      renderMemories(data.memories || []);
+      const av = pet.avatar_url || '/static/buddy_avatar.svg';
+      $('petAvatar').src = av;
+      $('petAvatarMini').src = av;
+      $('statWeight').textContent = fmt(dashboard.latest.weight_kg);
+      $('statFood').textContent = fmt(dashboard.latest.food_g, 0);
+      $('statExercise').textContent = fmt(dashboard.latest.exercise_min, 0);
+      const nm = pet.name || '宠物';
+      $('suggestSub').textContent = `根据 ${nm} 的真实体重 / 饮食 / 运动记录生成 · 非兽医诊断`;
+      renderSuggestions(dashboard.suggestions || []);
+      renderChart(dashboard.weight_series || []);
+      renderLogs(dashboard.records || []);
+      renderMemories(dashboard.memories || []);
+      // prefill log form with latest
+      if (!$('logWeight').value) $('logWeight').value = dashboard.latest.weight_kg ?? '';
+      if (!$('logFood').value) $('logFood').value = dashboard.latest.food_g ?? '';
+      if (!$('logExercise').value) $('logExercise').value = dashboard.latest.exercise_min ?? '';
+      lucide.createIcons();
     }
 
     async function boot() {
@@ -303,19 +843,15 @@
       sel.innerHTML = pets.map((p) => `<option value="${p.pet_id}">${escapeHtml(p.name)}</option>`).join('');
       currentPetId = pets[0]?.pet_id;
       if (!currentPetId) {
-        alert('No pets yet');
+        toast('还没有宠物档案');
         return;
       }
       sel.value = currentPetId;
       $('logDate').valueAsDate = new Date();
       $('memDate').valueAsDate = new Date();
       await loadDashboard(currentPetId);
+      ensureObserveWelcome();
     }
-
-    $('petSelect').addEventListener('change', async (e) => {
-      currentPetId = e.target.value;
-      await loadDashboard(currentPetId);
-    });
 
     $('btnSaveLog').addEventListener('click', async () => {
       try {
@@ -329,16 +865,21 @@
             food_g: $('logFood').value ? Number($('logFood').value) : null,
             exercise_min: $('logExercise').value ? Number($('logExercise').value) : null,
             notes: $('logNotes').value || null,
-          })
+          }),
         });
         await loadDashboard(currentPetId);
+        toast('记录已保存');
         switchTab('dashboard');
       } catch (err) {
-        alert('Save failed: ' + err.message);
+        toast('保存失败');
       }
     });
 
     $('btnAddMemory').addEventListener('click', async () => {
+      if (!$('memTitle').value.trim() && !$('memBody').value.trim()) {
+        toast('写点内容再保存');
+        return;
+      }
       try {
         await api('/api/pets/memories', {
           method: 'POST',
@@ -349,76 +890,191 @@
             title: $('memTitle').value,
             body: $('memBody').value,
             event_date: $('memDate').value || null,
-          })
+          }),
         });
         $('memTitle').value = '';
         $('memBody').value = '';
+        closeSheet();
         await loadDashboard(currentPetId);
+        switchTab('memory');
+        toast('已写入记忆库');
       } catch (err) {
-        alert('Save failed: ' + err.message);
+        toast('保存失败');
       }
     });
 
-    $('observeFile').addEventListener('change', (e) => {
-      observeFile = e.target.files?.[0] || null;
+    // observe
+    function ensureObserveWelcome() {
+      const box = $('observeChat');
+      if (box.dataset.ready) return;
+      box.dataset.ready = '1';
+      box.innerHTML = `
+        <div class="text-center py-6">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-50 text-brand-600 grid place-items-center mb-3">
+            <i data-lucide="sparkles" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold">上传照片，描述你看到的情况</p>
+          <p class="text-xs text-ink-400 mt-1">我会指出可见现象并追问，不会确诊</p>
+        </div>`;
+      lucide.createIcons();
+    }
+
+    function setImage(file) {
+      observeFile = file || null;
       const img = $('observePreview');
+      const dz = $('dropzone');
       if (observeFile) {
         img.src = URL.createObjectURL(observeFile);
         img.classList.remove('hidden');
+        dz.classList.remove('hidden');
+        $('btnClearImg').classList.remove('hidden');
+        $('dropHint').textContent = observeFile.name;
       } else {
         img.classList.add('hidden');
+        dz.classList.add('hidden');
+        $('btnClearImg').classList.add('hidden');
+        $('observeFile').value = '';
       }
+    }
+
+    $('btnPickImg').addEventListener('click', () => $('observeFile').click());
+    $('btnClearImg').addEventListener('click', () => setImage(null));
+    $('observeFile').addEventListener('change', (e) => setImage(e.target.files?.[0] || null));
+
+    const dz = $('dropzone');
+    ;['dragenter', 'dragover'].forEach((ev) => {
+      document.getElementById('panel-observe').addEventListener(ev, (e) => {
+        e.preventDefault();
+        dz.classList.remove('hidden');
+        dz.classList.add('drag');
+      });
+    });
+    ;['dragleave', 'drop'].forEach((ev) => {
+      dz.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dz.classList.remove('drag');
+        if (ev === 'drop' && e.dataTransfer?.files?.[0]) setImage(e.dataTransfer.files[0]);
+      });
     });
 
-    function appendObserveBubble(role, text, imageUrl) {
+    document.querySelectorAll('.example-q').forEach((b) => {
+      b.addEventListener('click', () => {
+        $('observeQ').value = b.dataset.q;
+        $('observeQ').focus();
+      });
+    });
+
+    function appendObserveBubble(role, text, imageUrl, followups) {
       const box = $('observeChat');
+      if (box.dataset.ready === '1' && box.querySelector('.text-center')) {
+        box.innerHTML = '';
+        delete box.dataset.ready;
+      }
       const wrap = document.createElement('div');
       if (role === 'user') {
         wrap.innerHTML = `
-          <div class="flex gap-3 justify-end">
-            ${imageUrl ? `<img src="${imageUrl}" class="w-20 h-20 rounded-xl object-cover" />` : ''}
-            <div class="bubble-user px-3 py-2 text-sm max-w-[75%] whitespace-pre-wrap">${escapeHtml(text)}</div>
+          <div class="msg-row user">
+            ${imageUrl ? `<img src="${imageUrl}" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-zinc-200" alt="" />` : `<div class="w-9 h-9 rounded-xl bg-zinc-200 grid place-items-center text-xs font-bold shrink-0">你</div>`}
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-ink-400 mb-1">User</div>
+              <div class="text-sm leading-relaxed">${escapeHtml(text)}</div>
+            </div>
+          </div>`;
+      } else if (role === 'typing') {
+        wrap.id = 'typingRow';
+        wrap.innerHTML = `
+          <div class="msg-row">
+            <div class="min-w-0 w-full">
+              <div class="flex items-center gap-1.5 text-sm font-semibold mb-1">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-brand-500"></i>
+                PawPlan Health Assistant
+              </div>
+              <div class="inline-flex items-center px-3 py-2 rounded-xl bg-zinc-100 typing"><span></span><span></span><span></span></div>
+            </div>
           </div>`;
       } else {
         wrap.innerHTML = `
-          <div>
-            <div class="flex items-center gap-1.5 text-sm font-semibold mb-1">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-brand-500"></i>
-              PawPlan Health Assistant
+          <div class="msg-row">
+            <div class="min-w-0 w-full">
+              <div class="flex items-center gap-1.5 text-sm font-semibold mb-1">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-brand-500"></i>
+                PawPlan Health Assistant
+              </div>
+              <div class="rounded-xl bg-zinc-100 px-3.5 py-3 text-sm leading-relaxed whitespace-pre-wrap">${escapeHtml(text)}</div>
             </div>
-            <div class="bubble-ai px-3 py-2 text-sm whitespace-pre-wrap">${escapeHtml(text)}</div>
           </div>`;
       }
       box.appendChild(wrap);
       lucide.createIcons();
       box.scrollTop = box.scrollHeight;
+
+      const fu = $('followups');
+      if (role === 'assistant' && followups?.length) {
+        fu.innerHTML = followups.map((q) => `<button class="follow-chip press" data-fq="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join('');
+        fu.querySelectorAll('[data-fq]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            $('observeQ').value = btn.dataset.fq;
+            sendObserve();
+          });
+        });
+      } else if (role === 'user') {
+        fu.innerHTML = '';
+      }
     }
 
-    $('btnObserve').addEventListener('click', async () => {
+    async function sendObserve() {
+      if (sending) return;
       const q = $('observeQ').value.trim();
-      if (!q) return;
+      if (!q) {
+        toast('先写一句问题');
+        return;
+      }
+      sending = true;
+      $('btnObserve').disabled = true;
       const previewUrl = observeFile ? URL.createObjectURL(observeFile) : null;
       appendObserveBubble('user', q, previewUrl);
+      appendObserveBubble('typing');
       const fd = new FormData();
       fd.append('pet_id', currentPetId);
       fd.append('question', q);
       if (observeFile) fd.append('image', observeFile);
+      $('observeQ').value = '';
       try {
         const res = await fetch('/api/pets/observe', { method: 'POST', body: fd });
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
-        appendObserveBubble('assistant', data.reply);
-        $('observeQ').value = '';
-        observeFile = null;
-        $('observeFile').value = '';
-        $('observePreview').classList.add('hidden');
+        $('typingRow')?.remove();
+        appendObserveBubble('assistant', data.reply, null, data.followups || []);
+        setImage(null);
         await loadDashboard(currentPetId);
       } catch (err) {
-        appendObserveBubble('assistant', '请求失败：' + err.message);
+        $('typingRow')?.remove();
+        appendObserveBubble('assistant', '请求失败，请稍后再试。');
+      } finally {
+        sending = false;
+        $('btnObserve').disabled = false;
+        lucide.createIcons();
+      }
+    }
+
+    $('btnObserve').addEventListener('click', sendObserve);
+    $('observeQ').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendObserve();
       }
     });
+    $('observeQ').addEventListener('input', () => {
+      const el = $('observeQ');
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+    });
 
-    boot().then(() => lucide.createIcons()).catch((e) => alert(e.message));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeSheet();
+    });
+
+    boot().then(() => lucide.createIcons()).catch((e) => toast(String(e.message || e)));
   </script>
 </body>
 </html>

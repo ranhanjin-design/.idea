@@ -1,3 +1,4 @@
+from pawplan.tools.search_limits import MAX_RESULTS
 from pawplan.database.db import get_connection
 from pawplan.ingestion.enrich_cuisine import is_second_source_url
 from pawplan.normalize import cuisine_label_zh, normalize_cuisine, normalize_district
@@ -19,7 +20,7 @@ def _permission_count(conn, district: str) -> int:
 
 def search_restaurants(
     district: str,
-    limit: int = 5,
+    limit: int = MAX_RESULTS,
     cuisine: str | None = None,
     **_ignored,
 ) -> dict:
@@ -31,7 +32,7 @@ def search_restaurants(
     cuisine field. Heuristic name guesses are not cuisine_confirmed.
     Unmatched permission-only rows are never returned as cuisine hits.
     """
-    limit = max(1, min(int(limit), 5))
+    limit = max(1, min(int(limit), MAX_RESULTS))
     district_norm = normalize_district(district) or district
     cuisine_raw = (cuisine or "").strip() or None
     cuisine_code = normalize_cuisine(cuisine_raw) if cuisine_raw else None
@@ -60,14 +61,12 @@ def search_restaurants(
                     OR LOWER(c.cuisine_source_url) LIKE 'human_review://%'
                     OR LOWER(c.cuisine_source_url) LIKE 'human://pawplan%'
                   )
-                ORDER BY c.cuisine_confidence DESC, r.name_en ASC
-                LIMIT :limit
+                ORDER BY c.cuisine_confidence DESC, r.name_en ASC, r.restaurant_id ASC
                 """,
                 {
                     "district": district_norm,
                     "cuisine": cuisine_code,
                     "min_conf": MIN_CUISINE_CONFIDENCE,
-                    "limit": limit,
                 },
             ).fetchall()
         else:
@@ -78,12 +77,12 @@ def search_restaurants(
                 FROM restaurants r
                 WHERE r.district = :district
                   AND r.dog_permission = 1
-                ORDER BY r.name_en ASC
-                LIMIT :limit
+                ORDER BY r.name_en ASC, r.restaurant_id ASC
                 """,
-                {"district": district_norm, "limit": limit},
+                {"district": district_norm},
             ).fetchall()
-        rows = apply_source_metadata(conn, "restaurant", rows)
+        total = len(rows)
+        rows = apply_source_metadata(conn, "restaurant", rows[:limit])
     finally:
         conn.close()
 
@@ -134,6 +133,8 @@ def search_restaurants(
 
     result = {
         "query": query,
+        "total_count": total,
+        "has_more": total > len(restaurants),
         "count": len(restaurants),
         "restaurants": restaurants,
         "scope_note": scope_note,

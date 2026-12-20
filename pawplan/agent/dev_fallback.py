@@ -13,9 +13,8 @@ from pawplan.agent.intent import (
 )
 from pawplan.normalize import cuisine_label_zh, detect_cuisine_in_text, detect_district_in_text
 from pawplan.tools.search_knowledge import search_knowledge
-from pawplan.tools.search_parks import search_parks
+from pawplan.agent.catalog import navigation, page, summary
 from pawplan.tools.search_places import search_places
-from pawplan.tools.search_restaurants import search_restaurants
 
 _FOLLOWUP_TOKENS = {
     "1",
@@ -94,13 +93,27 @@ def try_followup_from_history(
 
     Used by both DeepSeek and local-dev paths so short replies never depend on the model.
     """
+    target = navigation(user_question, history)
+    if target:
+        pos, start, size = target
+        if start < 0:
+            return "序号从 1 开始，请输入正整数。", []
+        result, event = page(pos.tool, pos.arguments(), start, size)
+        if not result["count"]:
+            return f"「{pos.district}」当前筛选共 {result['total_count']} 条，没有第 {start+1} 条。", [event]
+        header = summary(result)
+        if pos.tool == "search_parks":
+            return _format_parks(result, pos.district, header), [event]
+        lines = _format_restaurant_block(result["restaurants"], pos.district, start)
+        return "\n".join([header, "", *lines]), [event]
     if not _is_followup(user_question):
         return None
     if not history:
         return None
     if not _history_offers_relax(history):
         return None
-    district = detect_district_in_text(_history_text(history))
+    last = history[-1].get("position") if isinstance(history[-1], dict) else None
+    district = last["district"] if last else detect_district_in_text(_history_text(history))
     if district:
         permission_q = f"{district}有没有获准让狗进入的食肆"
         return _answer_restaurants(permission_q, district)
@@ -135,7 +148,7 @@ def _park_type_from_text(text: str) -> str | None:
         return "inclusive_park"
     if any(
         k in text or k in lower
-        for k in ("宠物公园", "寵物公園", "狗公园", "狗公園", "pet garden", "dog garden")
+        for k in ("专用", "專用", "狗公园", "狗公園", "pet garden", "dog garden")
     ):
         return "pet_garden"
     return None
@@ -179,47 +192,33 @@ def _answer_parks(user_question: str, district: str) -> tuple[str, list[dict]]:
     )
     args: dict = {
         "district": district,
-        "limit": 5,
         "require_dog_latrine": require_latrine,
     }
     if park_type:
         args["park_type"] = park_type
-    result = search_parks(**args)
-    trace = [
-        {
-            "tool": "search_parks",
-            "arguments": args,
-            "result_count": result["count"],
-        }
-    ]
+    result, event = page("search_parks", args, question=user_question)
+    trace = [event]
     if result["count"] == 0 and park_type:
-        relaxed = search_parks(district=district, limit=5)
-        trace.append(
-            {
-                "tool": "search_parks",
-                "arguments": {"district": district, "limit": 5},
-                "result_count": relaxed["count"],
-                "note": "relaxed_park_type",
-            }
-        )
+        relaxed, event = page("search_parks", {"district": district, "require_dog_latrine": require_latrine})
+        trace.append({**event, "note": "relaxed_park_type"})
         if relaxed["count"] == 0:
             return (f"数据库中暂无「{district}」的宠物公园/共享公园记录。", trace)
         result = relaxed
-        header = (
-            f"未找到指定类型的完全匹配；以下是 {district} 的 {result['count']} 个相关场地："
-        )
+        header = "未找到指定类型的完全匹配，放宽类型后" + summary(result)
     elif result["count"] == 0:
         return (f"数据库中暂无「{district}」的宠物公园/共享公园记录。", trace)
     else:
-        label = district + (f"、{park_type}" if park_type else "")
-        header = f"找到 {result['count']} 个符合「{label}」的场地："
+        header = summary(result)
+    return _format_parks(result, district, header), trace
 
+
+def _format_parks(result, district, header):
     type_label = {
         "pet_garden": "宠物公园",
         "inclusive_park": "宠物共享公园",
     }
     lines = [header, ""]
-    for i, p in enumerate(result["parks"], 1):
+    for i, p in enumerate(result["parks"], result["offset"] + 1):
         name = p["name_zh"] or p["name_en"] or p["park_id"]
         en = f"（{p['name_en']}）" if p.get("name_en") and p["name_en"] != name else ""
         kind = type_label.get(p["park_type"], p["park_type"])
@@ -237,12 +236,12 @@ def _answer_parks(user_question: str, district: str) -> tuple[str, list[dict]]:
         "宠物公园通常有围栏；宠物共享公园一般须牵绳。"
         "资料来自康文署公开名单，出发前请再确认场规。"
     )
-    return "\n".join(lines), trace
+    return "\n".join(lines)
 
 
-def _format_restaurant_block(restaurants: list[dict], district: str) -> list[str]:
+def _format_restaurant_block(restaurants: list[dict], district: str, offset=0) -> list[str]:
     lines: list[str] = []
-    for i, r in enumerate(restaurants, 1):
+    for i, r in enumerate(restaurants, offset + 1):
         name = r["name_zh"] or r["name_en"] or r["restaurant_id"]
         source = r["source_url"]
         lines.append(f"{i}. **{name}**")
@@ -263,28 +262,22 @@ def _format_restaurant_block(restaurants: list[dict], district: str) -> list[str
 
 def _answer_restaurants(user_question: str, district: str) -> tuple[str, list[dict]]:
     cuisine = detect_cuisine_in_text(user_question)
-    args: dict = {"district": district, "limit": 5}
+    args: dict = {"district": district}
     if cuisine:
         args["cuisine"] = cuisine
-    result = search_restaurants(**args)
-    trace = [
-        {
-            "tool": "search_restaurants",
-            "arguments": args,
-            "result_count": result["count"],
-        }
-    ]
+    result, event = page("search_restaurants", args, question=user_question)
+    trace = [event]
 
     if cuisine:
         label = cuisine_label_zh(cuisine)
         if result.get("cuisine_confirmed") and result["count"] > 0:
             lines = [
-                f"按菜系「{label}」筛选到 {result['count']} 间「{district}」获准带狗食肆。",
+                f"按菜系「{label}」筛选「{district}」获准带狗食肆，" + summary(result),
                 "食环署公开名单**没有官方菜系字段**，以下仅按互补来源（OSM/人工核实）匹配，"
                 "**非正式官方确认**，不能当作已核实的菜系推荐。",
                 "",
             ]
-            lines.extend(_format_restaurant_block(result["restaurants"], district))
+            lines.extend(_format_restaurant_block(result["restaurants"], district, result["offset"]))
             lines.append("")
             lines.append(
                 f"若你更需要官方许可名单，是否愿意改查「{district}」获准带狗进入的食肆？"
@@ -310,10 +303,10 @@ def _answer_restaurants(user_question: str, district: str) -> tuple[str, list[di
         return (f"数据库中暂无「{district}」的匹配食肆。可以换一个地区再试。", trace)
 
     lines = [
-        f"找到 {result['count']} 间「{district}」获准让狗只进入的食肆：",
+        f"「{district}」获准让狗只进入的食肆" + summary(result),
         "",
     ]
-    lines.extend(_format_restaurant_block(result["restaurants"], district))
+    lines.extend(_format_restaurant_block(result["restaurants"], district, result["offset"]))
     lines.append("")
     lines.append(
         "名单来自食环署公开资料；出发前请再确认是否仍在最新名单及店内守则。"

@@ -1,3 +1,4 @@
+from pawplan.tools.search_limits import MAX_RESULTS
 TOOLS = [
     {
         "type": "function",
@@ -52,10 +53,10 @@ TOOLS = [
                     "limit": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 5,
+                        "maximum": MAX_RESULTS,
                     },
                 },
-                "required": ["district", "limit"],
+                "required": ["district"],
                 "additionalProperties": False,
             },
         },
@@ -123,10 +124,10 @@ TOOLS = [
                     "limit": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 5,
+                        "maximum": MAX_RESULTS,
                     },
                 },
-                "required": ["district", "limit"],
+                "required": ["district"],
                 "additionalProperties": False,
             },
         },

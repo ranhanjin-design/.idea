@@ -4,14 +4,13 @@ from typing import Any
 
 from openai import OpenAI
 
+from pawplan.agent.catalog import SEARCHES, page
 from pawplan.agent.dev_fallback import run_dev_fallback, try_followup_from_history
 from pawplan.agent.logutil import log_event
 from pawplan.agent.prompts import SYSTEM_PROMPT
 from pawplan.agent.tools_schema import TOOLS
 from pawplan.tools.search_knowledge import search_knowledge
-from pawplan.tools.search_parks import search_parks
 from pawplan.tools.search_places import search_places
-from pawplan.tools.search_restaurants import search_restaurants
 
 _ALLOWED_HISTORY_ROLES = {"user", "assistant"}
 _HISTORY_TURN_CAP = 12
@@ -46,8 +45,8 @@ def _dispatch_tool(name: str, arguments: dict[str, Any]) -> dict:
         # **arguments means Separate the key and value.
         # equals to return search_knowledge(key=value)
         return search_knowledge(**arguments)
-    if name == "search_parks":
-        return search_parks(**arguments)
+    if name in SEARCHES:
+        return SEARCHES[name](**arguments)
     if name == "search_places":
         kwargs = {
             "district": arguments["district"],
@@ -56,14 +55,6 @@ def _dispatch_tool(name: str, arguments: dict[str, Any]) -> dict:
         if arguments.get("place_type"):
             kwargs["place_type"] = arguments["place_type"]
         return search_places(**kwargs)
-    if name == "search_restaurants":
-        kwargs = {
-            "district": arguments["district"],
-            "limit": int(arguments.get("limit", 5)),
-        }
-        if arguments.get("cuisine"):
-            kwargs["cuisine"] = arguments["cuisine"]
-        return search_restaurants(**kwargs)
     return {"error": "unknown_tool", "name": name}
 
 
@@ -74,7 +65,12 @@ def run_agent(user_question: str, history: list | None = None) -> dict:
     sanitized = _sanitize_history(history)
 
     # Short replies like "1" must not depend on the model remembering options.
-    followed = try_followup_from_history(user_question, sanitized)
+    context = list(sanitized)
+    if context and history:
+        last = history[-1]
+        if isinstance(last, dict) and last.get("position") and context[-1]["role"] == "assistant":
+            context[-1] = {**context[-1], "position": last["position"]}
+    followed = try_followup_from_history(user_question, context)
     if followed is not None:
         reply, trace = followed
         log_event(
@@ -143,23 +139,13 @@ def run_agent(user_question: str, history: list | None = None) -> dict:
 
         for call in message.tool_calls:
             args = json.loads(call.function.arguments)
-            result = _dispatch_tool(call.function.name, args)
-            if call.function.name == "search_restaurants":
-                used = {
-                    "district": args.get("district"),
-                    "limit": int(args.get("limit", 5)),
-                }
-                if args.get("cuisine"):
-                    used["cuisine"] = args["cuisine"]
+            name = call.function.name
+            if name in SEARCHES:
+                result, event = page(name, args, question=user_question)
             else:
-                used = args
-            tool_trace.append(
-                {
-                    "tool": call.function.name,
-                    "arguments": used,
-                    "result_count": result.get("count"),
-                }
-            )
+                result = _dispatch_tool(name, args)
+                event = {"tool": name, "arguments": args, "result_count": result.get("count")}
+            tool_trace.append(event)
             messages.append(
                 {
                     "role": "tool",

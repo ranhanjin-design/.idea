@@ -535,7 +535,7 @@
         btn.disabled = loading;
     }
 
-    function pushAssistantReply(currentChat, aiReply) {
+    function pushAssistantReply(currentChat, aiReply, position) {
         const aiTimestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         const chatNow = chatState.chats.find(c => c.id === chatState.activeChatId);
         const target = chatNow && chatNow.id === currentChat.id ? chatNow : currentChat;
@@ -543,6 +543,7 @@
             id: 'm_ai_' + Date.now(),
             sender: 'ai',
             text: aiReply,
+            position,
             timestamp: aiTimestamp
         });
         if (chatNow && chatNow.id === currentChat.id) {
@@ -569,6 +570,7 @@
             .slice(-12)
             .map((m) => ({
                 role: m.sender === 'user' ? 'user' : 'assistant',
+                position: m.position,
                 content: m.sender === 'ai' ? stripLocalDemoFootnote(m.text) : String(m.text || ''),
             }))
             .filter((m) => m.content && String(m.content).trim());
@@ -630,7 +632,7 @@
             if (data.mode === 'dev') {
                 aiReply += '\n\n（当前为本地演示模式：配置 DEEPSEEK_API_KEY 后启用完整 Agent）';
             }
-            pushAssistantReply(currentChat, aiReply);
+            pushAssistantReply(currentChat, aiReply, data.tool_trace?.at(-1)?.position);
         } catch (err) {
             pushAssistantReply(
                 currentChat,

@@ -1,3 +1,4 @@
+from pawplan.tools.search_limits import MAX_RESULTS
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -11,6 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from pawplan.agent.catalog import CatalogPosition
 from pawplan.agent.loop import run_agent
 from pawplan.database.db import db_stats, init_database
 from pawplan.database import pet_health as pet_health_db
@@ -48,6 +50,7 @@ if _static_dir.is_dir():
 class HistoryMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str = ""
+    position: CatalogPosition | None = None
 
 
 class ChatRequest(BaseModel):
@@ -64,7 +67,7 @@ class ChatResponse(BaseModel):
 class SearchRequest(BaseModel):
     district: str
     cuisine: str | None = None
-    limit: int = Field(default=5, ge=1, le=5)
+    limit: int = Field(default=MAX_RESULTS, ge=1, le=MAX_RESULTS)
 
 
 class KnowledgeRequest(BaseModel):
@@ -76,7 +79,7 @@ class ParkSearchRequest(BaseModel):
     district: str
     park_type: str | None = None
     require_dog_latrine: bool = False
-    limit: int = Field(default=5, ge=1, le=5)
+    limit: int = Field(default=MAX_RESULTS, ge=1, le=MAX_RESULTS)
 
 
 class PlaceSearchRequest(BaseModel):
@@ -123,7 +126,7 @@ def health():
 
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(body: ChatRequest):
-    history = [{"role": item.role, "content": item.content} for item in body.history]
+    history = [item.model_dump(exclude_none=True) for item in body.history]
     result = run_agent(body.message.strip(), history=history)
     return ChatResponse(
         reply=result["reply"],

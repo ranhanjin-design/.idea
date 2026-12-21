@@ -49,6 +49,10 @@ TOOLS = [
                         "type": "boolean",
                         "description": "If true, only return parks marked with dog latrine",
                     },
+                    "open_at": {
+                        "type": "string",
+                        "description": "Optional visit time such as 22:00 or 10 pm; unparsed hours are excluded",
+                    },
                     "limit": {
                         "type": "integer",
                         "minimum": 1,
@@ -127,6 +131,84 @@ TOOLS = [
                     },
                 },
                 "required": ["district", "limit"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_places_by_name",
+            "description": (
+                "Find places by Chinese or English name across restaurants, parks, "
+                "malls, clinics and groomers. Use this when the user names a venue "
+                "and no district is given. If several branches match, return all candidates."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "User text containing a place name, e.g. 2+2 Cafe & Bar",
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12,
+                    },
+                },
+                "required": ["query"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_place",
+            "description": "Look up one place by unified place_id selected on the map.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "place_id": {"type": "string", "description": "Unified place id, e.g. restaurant:fehd_..."},
+                },
+                "required": ["place_id"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_nearby",
+            "description": "Search nearby parks, restaurants, clinics, groomers or malls around a selected place.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "place_id": {"type": "string"},
+                    "category": {"type": "string", "description": "parks, restaurants, vets, groomers or malls"},
+                    "radius_km": {"type": "number"},
+                    "park_type": {"type": "string", "description": "Optional pet_garden or inclusive_park"},
+                    "require_dog_latrine": {"type": "boolean"},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 8},
+                },
+                "required": ["place_id", "category"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_directions",
+            "description": "Build a navigation link to a selected place.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "place_id": {"type": "string"},
+                    "origin": {"type": "string", "description": "Optional start point, e.g. Sha Tin Station"},
+                },
+                "required": ["place_id"],
                 "additionalProperties": False,
             },
         },

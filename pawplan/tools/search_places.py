@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 from pawplan.database.db import get_connection
-from pawplan.normalize import normalize_district
+from pawplan.normalize import (
+    marker_match_sql,
+    mong_kok_locality_params,
+    mong_kok_locality_sql,
+    normalize_district,
+    place_districts_for_query,
+)
+from pawplan.tools.area_search import area_district_clause, nearest_locality_rows, search_area
 from pawplan.sources import apply_source_metadata, place_source_order
 
 # User-facing groups → stored place_type values
@@ -72,10 +79,24 @@ def search_places(
     """Search GoPaw-backed places by district and type. Parameterized only."""
     limit = max(1, min(int(limit), 5))
     district_norm = normalize_district(district) or district
+    area = search_area(district)
     type_group = normalize_place_type(place_type)
 
-    clauses = ["district = :district"]
-    params: dict = {"district": district_norm, "limit": limit}
+    params: dict = {"limit": limit}
+    if area.get("locality"):
+        district_norm = area["label"]
+        district_sql, district_params = area_district_clause(area["districts"])
+        marker_sql, marker_params = marker_match_sql(area["markers"])
+        clauses = [district_sql, marker_sql]
+        params.update(district_params)
+        params.update(marker_params)
+    elif district_norm == "Mong Kok":
+        clauses = [mong_kok_locality_sql()]
+        params.update(mong_kok_locality_params())
+    else:
+        place_districts = place_districts_for_query(district_norm)
+        clauses = ["district = :district"]
+        params["district"] = place_districts[0] if place_districts else district_norm
     if type_group:
         types = PLACE_TYPE_GROUPS.get(type_group, (type_group,))
         placeholders = ", ".join(f":t{i}" for i in range(len(types)))
@@ -109,8 +130,35 @@ def search_places(
     """
 
     conn = get_connection()
+    match_mode = "locality" if area.get("locality") else "district"
     try:
         rows = conn.execute(sql, params).fetchall()
+        if area.get("locality") and not rows:
+            nearby_clauses = []
+            nearby_params: dict = {}
+            district_sql, district_params = area_district_clause(area["districts"])
+            nearby_clauses.append(district_sql)
+            nearby_params.update(district_params)
+            if type_group:
+                types = PLACE_TYPE_GROUPS.get(type_group, (type_group,))
+                placeholders = ", ".join(f":t{i}" for i in range(len(types)))
+                nearby_clauses.append(f"place_type IN ({placeholders})")
+                for i, t in enumerate(types):
+                    nearby_params[f"t{i}"] = t
+            candidates = conn.execute(
+                f"""
+                SELECT place_id, place_type, name_en, name_zh, district, address,
+                       phone, website, latitude, longitude, opening_hours_json,
+                       amenities_json, pet_policy_json, source_url, source_name,
+                       last_verified_at
+                FROM places
+                WHERE {' AND '.join(nearby_clauses)}
+                """,
+                nearby_params,
+            ).fetchall()
+            rows = nearest_locality_rows(conn, area, candidates)
+            if rows:
+                match_mode = "nearby"
         rows = apply_source_metadata(conn, "place", rows)
     finally:
         conn.close()
@@ -158,4 +206,5 @@ def search_places(
         "count": len(places),
         "source_note": source_note,
         "places": places,
+        "match_mode": match_mode,
     }

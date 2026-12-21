@@ -4,10 +4,15 @@ from typing import Any
 
 from openai import OpenAI
 
-from pawplan.agent.dev_fallback import run_dev_fallback, try_followup_from_history
+from pawplan.agent.dev_fallback import _cards_from_trace, run_dev_answer, try_followup_from_history
 from pawplan.agent.logutil import log_event
 from pawplan.agent.prompts import SYSTEM_PROMPT
 from pawplan.agent.tools_schema import TOOLS
+from pawplan.tools.navigation import get_directions
+from pawplan.tools.nearby import search_nearby
+from pawplan.tools.place_catalog import card_from_search_row, get_place
+from pawplan.tools.place_name_search import search_places_by_name
+from pawplan.tools.place_reason import decorate_place_cards
 from pawplan.tools.search_knowledge import search_knowledge
 from pawplan.tools.search_parks import search_parks
 from pawplan.tools.search_places import search_places
@@ -41,37 +46,119 @@ def _sanitize_history(history: list | None) -> list[dict[str, str]]:
     return cleaned[-_HISTORY_TURN_CAP:] # Return the last 12 questions only, cleaned[-12:].
 
 
+def _as_int(value: Any, default: int, lo: int, hi: int) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        number = default
+    return max(lo, min(hi, number))
+
+
+def _as_float(value: Any, default: float) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def _dispatch_tool(name: str, arguments: dict[str, Any]) -> dict:
+    args = arguments if isinstance(arguments, dict) else {}
     if name == "search_knowledge":
-        # **arguments means Separate the key and value.
-        # equals to return search_knowledge(key=value)
-        return search_knowledge(**arguments)
+        query = str(args.get("query") or "").strip()
+        if not query:
+            return {"query": query, "count": 0, "documents": [], "error": "missing_query"}
+        return search_knowledge(query, _as_int(args.get("limit"), 3, 1, 5))
     if name == "search_parks":
-        return search_parks(**arguments)
-    if name == "search_places":
-        kwargs = {
-            "district": arguments["district"],
-            "limit": int(arguments.get("limit", 5)),
+        district = str(args.get("district") or "").strip()
+        if not district:
+            return {"count": 0, "parks": [], "error": "missing_district"}
+        kwargs: dict[str, Any] = {
+            "district": district,
+            "limit": _as_int(args.get("limit"), 5, 1, 5),
+            "require_dog_latrine": bool(args.get("require_dog_latrine")),
         }
-        if arguments.get("place_type"):
-            kwargs["place_type"] = arguments["place_type"]
+        if args.get("park_type"):
+            kwargs["park_type"] = args.get("park_type")
+        if args.get("open_at") not in (None, ""):
+            kwargs["open_at"] = args.get("open_at")
+        return search_parks(**kwargs)
+    if name == "search_places":
+        district = str(args.get("district") or "").strip()
+        if not district:
+            return {"count": 0, "places": [], "error": "missing_district"}
+        kwargs = {
+            "district": district,
+            "limit": _as_int(args.get("limit"), 5, 1, 5),
+        }
+        if args.get("place_type"):
+            kwargs["place_type"] = args["place_type"]
         return search_places(**kwargs)
     if name == "search_restaurants":
+        district = str(args.get("district") or "").strip()
+        if not district:
+            return {"count": 0, "restaurants": [], "error": "missing_district"}
         kwargs = {
-            "district": arguments["district"],
-            "limit": int(arguments.get("limit", 5)),
+            "district": district,
+            "limit": _as_int(args.get("limit"), 5, 1, 5),
         }
-        if arguments.get("cuisine"):
-            kwargs["cuisine"] = arguments["cuisine"]
+        if args.get("cuisine"):
+            kwargs["cuisine"] = args["cuisine"]
         return search_restaurants(**kwargs)
+    if name == "search_places_by_name":
+        query = str(args.get("query") or "").strip()
+        if not query:
+            return {"query": query, "count": 0, "places": [], "match": "none", "error": "missing_query"}
+        return search_places_by_name(query, _as_int(args.get("limit"), 8, 1, 12))
+    if name == "get_place":
+        place = get_place(str(args.get("place_id") or ""))
+        return {"count": 1 if place else 0, "place": place}
+    if name == "search_nearby":
+        return search_nearby(
+            str(args.get("place_id") or ""),
+            str(args.get("category") or "parks"),
+            radius_km=_as_float(args.get("radius_km"), 3.0),
+            limit=_as_int(args.get("limit"), 5, 1, 8),
+            park_type=args.get("park_type"),
+            require_dog_latrine=bool(args.get("require_dog_latrine")),
+        )
+    if name == "get_directions":
+        return get_directions(
+            str(args.get("place_id") or ""),
+            origin=args.get("origin"),
+        )
     return {"error": "unknown_tool", "name": name}
 
 
-def run_agent(user_question: str, history: list | None = None) -> dict:
+def _cards_from_tool_result(name: str, result: dict) -> list[dict]:
+    if name == "search_restaurants":
+        return [card_from_search_row(row, "restaurants") for row in result.get("restaurants") or []]
+    if name == "search_parks":
+        return [card_from_search_row(row, "parks") for row in result.get("parks") or []]
+    if name == "search_places":
+        return [card_from_search_row(row, "places") for row in result.get("places") or []]
+    if name == "search_places_by_name":
+        return list(result.get("places") or [])
+    if name == "search_nearby":
+        cards = []
+        if result.get("origin"):
+            cards.append(result["origin"])
+        cards.extend(result.get("places") or [])
+        return cards
+    if name in {"get_place", "get_directions"} and result.get("place"):
+        return [result["place"]]
+    return []
+
+
+def run_agent(
+    user_question: str,
+    history: list | None = None,
+    place_id: str | None = None,
+) -> dict:
     """
-    Returns {"reply": str, "mode": "deepseek"|"dev", "tool_trace": list}.
+    Returns {"reply": str, "mode": "...", "tool_trace": list, "places": list}.
     """
     sanitized = _sanitize_history(history)
+    selected = (place_id or "").strip() or None
 
     # Short replies like "1" must not depend on the model remembering options.
     followed = try_followup_from_history(user_question, sanitized)
@@ -85,21 +172,35 @@ def run_agent(user_question: str, history: list | None = None) -> dict:
                 "reply_preview": reply[:240],
             }
         )
-        return {"reply": reply, "mode": "followup", "tool_trace": trace}
+        return {
+            "reply": reply,
+            "mode": "followup",
+            "tool_trace": trace,
+            "places": decorate_place_cards(_cards_from_trace(trace)),
+            "map_mode": "results",
+        }
 
     force_dev = os.environ.get("PAWPLAN_FORCE_DEV", "").strip() in {"1", "true", "TRUE", "yes"}
     api_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
     if force_dev or not api_key:
-        reply, trace = run_dev_fallback(user_question, history=sanitized)
+        result = run_dev_answer(user_question, history=sanitized, place_id=selected)
         log_event(
             {
                 "mode": "dev",
                 "user": user_question,
-                "tool_trace": trace,
-                "reply_preview": reply[:240],
+                "place_id": selected,
+                "tool_trace": result["tool_trace"],
+                "reply_preview": result["reply"][:240],
             }
         )
-        return {"reply": reply, "mode": "dev", "tool_trace": trace}
+        return {
+            "reply": result["reply"],
+            "mode": "dev",
+            "tool_trace": result["tool_trace"],
+            "places": result.get("places") or [],
+            "selected_place": result.get("selected_place"),
+            "map_mode": result.get("map_mode") or "results",
+        }
 
     max_steps = int(os.environ.get("MAX_TOOL_STEPS", "4"))
     client = OpenAI(
@@ -108,12 +209,21 @@ def run_agent(user_question: str, history: list | None = None) -> dict:
     )
     model = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
 
+    system = SYSTEM_PROMPT
+    selected_place = get_place(selected) if selected else None
+    if selected_place:
+        system += (
+            "\nThe user currently selected this place on the map. "
+            "Use get_place / search_nearby / get_directions with this place_id. "
+            f"Selected place JSON: {json.dumps(selected_place, ensure_ascii=False)}"
+        )
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": system},
         *sanitized,
         {"role": "user", "content": user_question},
     ]
     tool_trace: list[dict] = []
+    places: list[dict] = [selected_place] if selected_place else []
 
     for _ in range(max_steps):
         response = client.chat.completions.create(
@@ -137,12 +247,20 @@ def run_agent(user_question: str, history: list | None = None) -> dict:
                 "reply": reply,
                 "mode": "deepseek",
                 "tool_trace": tool_trace,
+                "places": decorate_place_cards(places),
+                "selected_place": selected_place,
+                "map_mode": "nearby" if any(item.get("tool") == "search_nearby" for item in tool_trace) else "results",
             }
 
         messages.append(message.model_dump(exclude_none=True))
 
         for call in message.tool_calls:
-            args = json.loads(call.function.arguments)
+            try:
+                args = json.loads(call.function.arguments or "{}")
+            except json.JSONDecodeError:
+                args = {}
+            if not isinstance(args, dict):
+                args = {}
             result = _dispatch_tool(call.function.name, args)
             if call.function.name == "search_restaurants":
                 used = {
@@ -160,6 +278,7 @@ def run_agent(user_question: str, history: list | None = None) -> dict:
                     "result_count": result.get("count"),
                 }
             )
+            places.extend(_cards_from_tool_result(call.function.name, result))
             messages.append(
                 {
                     "role": "tool",
@@ -182,4 +301,7 @@ def run_agent(user_question: str, history: list | None = None) -> dict:
         "reply": reply,
         "mode": "deepseek",
         "tool_trace": tool_trace,
+        "places": decorate_place_cards(places),
+        "selected_place": selected_place,
+        "map_mode": "nearby" if any(item.get("tool") == "search_nearby" for item in tool_trace) else "results",
     }

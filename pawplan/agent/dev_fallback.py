@@ -11,7 +11,13 @@ from pawplan.agent.intent import (
     is_park_query,
     is_restaurant_query,
 )
-from pawplan.normalize import cuisine_label_zh, detect_cuisine_in_text, detect_district_in_text
+from pawplan.agent.place_context import answer_selected_place, has_deictic_place_language
+from pawplan.normalize import cuisine_label_zh, detect_cuisine_in_text
+from pawplan.normalize import detect_district_in_text
+from pawplan.tools.place_catalog import card_from_search_row, get_place
+from pawplan.tools.place_name_search import search_places_by_name
+from pawplan.tools.place_reason import decorate_place_cards
+from pawplan.tools.park_hours import parse_requested_minutes
 from pawplan.tools.search_knowledge import search_knowledge
 from pawplan.tools.search_parks import search_parks
 from pawplan.tools.search_places import search_places
@@ -29,32 +35,22 @@ _FOLLOWUP_TOKENS = {
     "第一個",
     "愿意",
     "願意",
-    "好",
-    "好的",
-    "是",
-    "要",
     "改查",
     "列出",
     "列出来",
     "列出來",
-    "ok",
-    "yes",
 }
 _FOLLOWUP_DIGIT = re.compile(r"^[1１]$")
 _RELAX_CUES = (
     "无法确认",
     "無法確認",
-    "改查",
-    "获准",
-    "獲准",
-    "愿意",
-    "願意",
+    "是否愿意",
+    "是否願意",
+    "改查获准",
+    "改查獲准",
+    "不限定菜系",
     "不限定",
-    "茶餐厅",
-    "茶餐廳",
-    "菜系",
-    "点心",
-    "咖啡",
+    "只按可带狗进入",
 )
 
 
@@ -135,7 +131,16 @@ def _park_type_from_text(text: str) -> str | None:
         return "inclusive_park"
     if any(
         k in text or k in lower
-        for k in ("宠物公园", "寵物公園", "狗公园", "狗公園", "pet garden", "dog garden")
+        for k in (
+            "宠物公园",
+            "寵物公園",
+            "狗公园",
+            "狗公園",
+            "pet garden",
+            "dog garden",
+            "pet park",
+            "dog park",
+        )
     ):
         return "pet_garden"
     return None
@@ -177,6 +182,11 @@ def _answer_parks(user_question: str, district: str) -> tuple[str, list[dict]]:
         k in user_question.lower() or k in user_question
         for k in ("狗厕", "狗廁", "latrine", "dog toilet")
     )
+    open_minutes = parse_requested_minutes(user_question)
+    hours_asked = any(
+        k in user_question.lower() or k in user_question
+        for k in ("开放", "開放", "几点", "幾點", "opening", "open at", "hours", "晚上", "pm")
+    )
     args: dict = {
         "district": district,
         "limit": 5,
@@ -184,6 +194,8 @@ def _answer_parks(user_question: str, district: str) -> tuple[str, list[dict]]:
     }
     if park_type:
         args["park_type"] = park_type
+    if open_minutes is not None and hours_asked:
+        args["open_at"] = open_minutes
     result = search_parks(**args)
     trace = [
         {
@@ -192,7 +204,7 @@ def _answer_parks(user_question: str, district: str) -> tuple[str, list[dict]]:
             "result_count": result["count"],
         }
     ]
-    if result["count"] == 0 and park_type:
+    if result["count"] == 0 and park_type and "open_at" not in args:
         relaxed = search_parks(district=district, limit=5)
         trace.append(
             {
@@ -205,14 +217,28 @@ def _answer_parks(user_question: str, district: str) -> tuple[str, list[dict]]:
         if relaxed["count"] == 0:
             return (f"数据库中暂无「{district}」的宠物公园/共享公园记录。", trace)
         result = relaxed
-        header = (
-            f"未找到指定类型的完全匹配；以下是 {district} 的 {result['count']} 个相关场地："
-        )
+        if result.get("match_mode") == "nearby":
+            header = (
+                f"「{district}」没有直接对应的公园记录；以下是附近 {result['count']} 个相关场地："
+            )
+        else:
+            header = (
+                f"未找到指定类型的完全匹配；以下是 {district} 的 {result['count']} 个相关场地："
+            )
     elif result["count"] == 0:
+        if args.get("open_at") is not None:
+            return (
+                f"数据库里没有足够依据确认「{district}」在该时段开放的公园。"
+                "开放时间无法解析或未收录的场地不会推荐。",
+                trace,
+            )
         return (f"数据库中暂无「{district}」的宠物公园/共享公园记录。", trace)
     else:
         label = district + (f"、{park_type}" if park_type else "")
-        header = f"找到 {result['count']} 个符合「{label}」的场地："
+        if result.get("match_mode") == "nearby":
+            header = f"「{district}」没有直接对应的公园记录；以下是附近 {result['count']} 个场地："
+        else:
+            header = f"找到 {result['count']} 个符合「{label}」的场地："
 
     type_label = {
         "pet_garden": "宠物公园",
@@ -401,8 +427,14 @@ def _answer_place(user_question: str) -> tuple[str, list[dict]]:
     park = is_park_query(user_question)
     restaurant = is_restaurant_query(user_question)
     complementary = complementary_place_type(user_question)
+    cuisine = detect_cuisine_in_text(user_question)
 
     if not district:
+        if cuisine:
+            return (
+                "可以帮你查宠物友好餐厅。请告诉我地区（例如沙田、旺角），并说明菜系。",
+                [],
+            )
         if complementary:
             return (
                 f"可以帮你查{complementary}相关地点。请告诉我地区（例如沙田、湾仔）。",
@@ -437,22 +469,186 @@ def _answer_place(user_question: str) -> tuple[str, list[dict]]:
     return _answer_restaurants(user_question, district)
 
 
-def run_dev_fallback(user_question: str, history: list | None = None) -> tuple[str, list[dict]]:
+def _cards_from_trace(trace: list[dict]) -> list[dict]:
+    cards: list[dict] = []
+    for item in trace or []:
+        tool = item.get("tool")
+        args = item.get("arguments") or {}
+        if tool == "search_restaurants":
+            result = search_restaurants(
+                args.get("district"),
+                limit=int(args.get("limit") or 5),
+                cuisine=args.get("cuisine"),
+            )
+            cards.extend(card_from_search_row(row, "restaurants") for row in result.get("restaurants") or [])
+        elif tool == "search_parks":
+            result = search_parks(
+                args.get("district"),
+                park_type=args.get("park_type"),
+                require_dog_latrine=bool(args.get("require_dog_latrine")),
+                limit=int(args.get("limit") or 5),
+                open_at=args.get("open_at"),
+            )
+            cards.extend(card_from_search_row(row, "parks") for row in result.get("parks") or [])
+        elif tool == "search_places":
+            result = search_places(
+                args.get("district"),
+                place_type=args.get("place_type"),
+                limit=int(args.get("limit") or 5),
+            )
+            cards.extend(card_from_search_row(row, "places") for row in result.get("places") or [])
+    # Keep first occurrence of each place_id.
+    uniq = []
+    seen = set()
+    for card in cards:
+        pid = card.get("place_id")
+        if not pid or pid in seen:
+            continue
+        seen.add(pid)
+        uniq.append(card)
+    return uniq
+
+
+def _answer_by_place_name(user_question: str) -> dict | None:
+    if detect_district_in_text(user_question):
+        return None
+    result = search_places_by_name(user_question)
+    trace = [{
+        "tool": "search_places_by_name",
+        "arguments": {"query": user_question},
+        "result_count": result.get("count", 0),
+    }]
+    if result.get("match") == "unique":
+        place = result["places"][0]
+        contextual = answer_selected_place(user_question, place["place_id"])
+        if contextual is not None:
+            reply, selected_trace, places = contextual
+            return {
+                "reply": reply,
+                "tool_trace": trace + selected_trace,
+                "places": places,
+                "selected_place": places[0] if places else place,
+                "map_mode": "nearby" if any(item.get("tool") == "search_nearby" for item in selected_trace) else "results",
+            }
+        card = get_place(place["place_id"]) or place
+        reply = (
+            f"找到地点 **{card.get('name')}**。\n"
+            f"地区：{card.get('district')}\n"
+            f"地址：{card.get('address') or '未收录'}\n"
+            f"来源：{card.get('source_url')}（核实日期 {card.get('last_verified_at')}）"
+        )
+        return {
+            "reply": reply,
+            "tool_trace": trace,
+            "places": [card],
+            "selected_place": card,
+            "map_mode": "results",
+        }
+    if result.get("match") == "multiple":
+        lines = [
+            f"找到 {result['count']} 个同名或相近名称的地点，请根据地区和地址区分：",
+            "",
+        ]
+        for i, card in enumerate(result["places"], 1):
+            lines.append(f"{i}. **{card.get('name')}**")
+            lines.append(f"   地区：{card.get('district') or '未收录'}")
+            lines.append(f"   地址：{card.get('address') or '未收录'}")
+        lines.append("")
+        lines.append("请告诉我是哪一间，或在地图上选择后再问。")
+        return {
+            "reply": "\n".join(lines),
+            "tool_trace": trace,
+            "places": result["places"],
+            "selected_place": None,
+            "map_mode": "results",
+        }
+    return None
+
+
+def run_dev_answer(
+    user_question: str,
+    history: list | None = None,
+    place_id: str | None = None,
+) -> dict:
     followed = try_followup_from_history(user_question, history)
     if followed is not None:
-        return followed
+        reply, trace = followed
+        return {
+            "reply": reply,
+            "tool_trace": trace,
+            "places": decorate_place_cards(_cards_from_trace(trace)),
+            "selected_place": None,
+            "map_mode": "results",
+        }
+
+    selected = (place_id or "").strip() or None
+    if selected:
+        contextual = answer_selected_place(user_question, selected)
+        if contextual is not None:
+            reply, trace, places = contextual
+            return {
+                "reply": reply,
+                "tool_trace": trace,
+                "places": decorate_place_cards(places),
+                "selected_place": decorate_place_cards(places)[0] if places else None,
+                "map_mode": "nearby" if any(item.get("tool") == "search_nearby" for item in trace) else "results",
+            }
+
+    if has_deictic_place_language(user_question) and not selected:
+        named = _answer_by_place_name(user_question)
+        if named is not None:
+            named["places"] = decorate_place_cards(named.get("places"))
+            if named.get("selected_place"):
+                named["selected_place"] = decorate_place_cards([named["selected_place"]])[0]
+            return named
+        return {
+            "reply": "请先在地图上选择一个地点，或告诉我具体店名/地区。选中后我可以直接回答“这家”或“附近”的问题。",
+            "tool_trace": [],
+            "places": [],
+            "selected_place": None,
+            "map_mode": "results",
+        }
+
+    if not selected:
+        named = _answer_by_place_name(user_question)
+        if named is not None:
+            named["places"] = decorate_place_cards(named.get("places"))
+            if named.get("selected_place"):
+                named["selected_place"] = decorate_place_cards([named["selected_place"]])[0]
+            return named
 
     intent = classify_intent(user_question)
 
     if intent == "out_of_scope":
-        return (
-            "这个问题超出了 PawPlan 目前的范围。"
-            "我可以回答香港宠物友善相关的护理/规则问题，或查询宠物公园、获准带狗食肆、"
-            "宠物友善商场与诊所。例如：「带狗散步怎样防中暑？」或「沙田有没有宠物公园？」",
-            [],
-        )
+        return {
+            "reply": (
+                "这个问题超出了 PawPlan 目前的范围。"
+                "我可以回答香港宠物友善相关的护理/规则问题，或查询宠物公园、获准带狗食肆、"
+                "宠物友善商场与诊所。例如：「带狗散步怎样防中暑？」或「沙田有没有宠物公园？」"
+            ),
+            "tool_trace": [],
+            "places": [],
+            "selected_place": None,
+            "map_mode": "results",
+        }
 
     if intent == "place":
-        return _answer_place(user_question)
+        reply, trace = _answer_place(user_question)
+    else:
+        reply, trace = _answer_knowledge(user_question)
+    return {
+        "reply": reply,
+        "tool_trace": trace,
+        "places": decorate_place_cards(_cards_from_trace(trace)),
+        "selected_place": None,
+        "map_mode": "results",
+    }
 
-    return _answer_knowledge(user_question)
+
+def run_dev_fallback(
+    user_question: str,
+    history: list | None = None,
+    place_id: str | None = None,
+) -> tuple[str, list[dict]]:
+    result = run_dev_answer(user_question, history=history, place_id=place_id)
+    return result["reply"], result["tool_trace"]

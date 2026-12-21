@@ -81,6 +81,23 @@ PLACE_CATEGORIES = {
 
 STAGING_PLACES = ROOT / "data" / "staging" / "gopaw_places.json"
 
+# Hong Kong map bbox used by data-quality checks.
+HK_LAT_MIN, HK_LAT_MAX = 22.1, 22.6
+HK_LON_MIN, HK_LON_MAX = 113.8, 114.5
+# GoPaw listing whose address text says Sham Shui Po but pin/website are Taiwan.
+EXCLUDED_GOPAW_PLACE_IDS = {308}
+
+
+def _coords_outside_hong_kong(lat, lon) -> bool:
+    if lat is None or lon is None:
+        return False
+    try:
+        lat_f = float(lat)
+        lon_f = float(lon)
+    except (TypeError, ValueError):
+        return False
+    return not (HK_LAT_MIN <= lat_f <= HK_LAT_MAX and HK_LON_MIN <= lon_f <= HK_LON_MAX)
+
 
 def fetch_gopaw_venues(skip_fetch: bool = False, out_path: Path | None = None) -> Path:
     target = out_path or RAW_PATH
@@ -201,6 +218,10 @@ def parse_gopaw_places(raw_path: Path | None = None) -> list[dict]:
         name_zh = (item.get("nameZh") or "").strip() or None
         address = (item.get("address") or item.get("addressZh") or "").strip() or None
         vid = item.get("id")
+        if vid in EXCLUDED_GOPAW_PLACE_IDS:
+            continue
+        if _coords_outside_hong_kong(item.get("latitude"), item.get("longitude")):
+            continue
         rows.append(
             {
                 "place_id": f"gopaw_{category}_{vid}",

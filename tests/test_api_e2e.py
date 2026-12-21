@@ -172,6 +172,7 @@ class ApiE2ETests(unittest.TestCase):
         )
         self.assertNotIn("cuisine", data["tool_trace"][0]["arguments"])
         self.assertGreater(data["tool_trace"][0]["result_count"], 0)
+        self.assertGreater(len(data.get("places") or []), 0)
 
 
 if __name__ == "__main__":

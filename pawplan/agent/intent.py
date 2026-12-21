@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from pawplan.normalize import detect_cuisine_in_text
+import re
+
+from pawplan.normalize import detect_cuisine_in_text, detect_district_in_text
 
 OUT_OF_SCOPE_HINTS = (
     "股票",
@@ -59,7 +61,11 @@ PARK_HINTS = (
     "共享公園",
     "pet garden",
     "dog garden",
+    "pet park",
+    "dog park",
     "inclusive park",
+    "park",
+    "parks",
     "狗厕",
     "狗廁",
     "dog latrine",
@@ -130,6 +136,11 @@ PLACE_HINTS = (
     "哪间",
     "哪家",
     "地点",
+    "is there",
+    "are there",
+    "find",
+    "nearby",
+    "where",
     *RESTAURANT_HINTS,
     *PARK_HINTS,
     *MALL_HINTS,
@@ -137,58 +148,83 @@ PLACE_HINTS = (
     *GROOMER_HINTS,
 )
 
+PLACE_TRIGGERS = (
+    "找",
+    "推荐",
+    "附近",
+    "哪",
+    "有没有",
+    "有沒有",
+    "is there",
+    "are there",
+    "find",
+    "nearby",
+    "where",
+    "restaurant",
+    "cafe",
+    "食肆",
+    "餐厅",
+    "公園",
+    "公园",
+    "pet garden",
+    "dog garden",
+    "pet park",
+    "dog park",
+    "park",
+    "parks",
+    "商场",
+    "商場",
+    "mall",
+    "诊所",
+    "診所",
+    "兽医",
+    "獸醫",
+    "vet",
+    "clinic",
+    "美容",
+    "groom",
+)
+
+
+def hint_in_text(text: str, hint: str) -> bool:
+    raw = text or ""
+    if not hint:
+        return False
+    if re.search(r"[A-Za-z]", hint):
+        lower = raw.lower()
+        needle = hint.lower()
+        if " " in needle:
+            return needle in lower
+        return re.search(rf"\b{re.escape(needle)}\b", lower) is not None
+    return hint in raw
+
+
+def any_hint(text: str, hints: tuple[str, ...]) -> bool:
+    return any(hint_in_text(text, hint) for hint in hints)
+
 
 def classify_intent(text: str) -> str:
     """
     Returns one of: out_of_scope | knowledge | place | unclear
     """
     raw = (text or "").strip()
-    lower = raw.lower()
     if not raw:
         return "unclear"
 
-    if any(h in lower or h in raw for h in OUT_OF_SCOPE_HINTS):
+    if any_hint(raw, OUT_OF_SCOPE_HINTS):
         return "out_of_scope"
 
-    place_score = sum(1 for h in PLACE_HINTS if h in raw or h in lower)
-    knowledge_score = sum(1 for h in KNOWLEDGE_HINTS if h in raw or h in lower)
-    park_hit = any(h in raw or h in lower for h in PARK_HINTS)
-    restaurant_hit = any(h in raw or h in lower for h in RESTAURANT_HINTS)
+    if detect_cuisine_in_text(raw):
+        return "place"
 
-    if place_score >= 1 and any(
-        k in raw or k in lower
-        for k in (
-            "找",
-            "推荐",
-            "附近",
-            "哪",
-            "有没有",
-            "有沒有",
-            "restaurant",
-            "cafe",
-            "食肆",
-            "餐厅",
-            "公園",
-            "公园",
-            "pet garden",
-            "dog garden",
-            "商场",
-            "商場",
-            "mall",
-            "诊所",
-            "診所",
-            "兽医",
-            "獸醫",
-            "vet",
-            "clinic",
-            "美容",
-            "groom",
-        )
-    ):
-        if any(
-            k in raw
-            for k in ("规则", "守则", "注意事项", "怎么", "如何", "可否", "可以吗", "能不能")
-        ):
+    place_score = sum(1 for h in PLACE_HINTS if hint_in_text(raw, h))
+    knowledge_score = sum(1 for h in KNOWLEDGE_HINTS if hint_in_text(raw, h))
+    park_hit = any_hint(raw, PARK_HINTS)
+    restaurant_hit = any_hint(raw, RESTAURANT_HINTS)
+    district_hit = detect_district_in_text(raw) is not None
+
+    if place_score >= 1 and (any_hint(raw, PLACE_TRIGGERS) or district_hit):
+        if any(k in raw for k in ("规则", "守则", "注意事项", "怎么", "如何", "可否", "可以吗", "能不能")):
             if knowledge_score >= 1 and not park_hit and not restaurant_hit:
                 return "knowledge"
             if knowledge_score >= 1 and ("规则" in raw or "守则" in raw) and not (
@@ -207,30 +243,25 @@ def classify_intent(text: str) -> str:
 
 
 def is_park_query(text: str) -> bool:
-    lower = text.lower()
-    return any(h in text or h in lower for h in PARK_HINTS)
+    return any_hint(text, PARK_HINTS)
 
 
 def is_restaurant_query(text: str) -> bool:
-    lower = text.lower()
-    if any(h in text or h in lower for h in RESTAURANT_HINTS):
+    if any_hint(text, RESTAURANT_HINTS):
         return True
     return detect_cuisine_in_text(text) is not None
 
 
 def is_mall_query(text: str) -> bool:
-    lower = text.lower()
-    return any(h in text or h in lower for h in MALL_HINTS)
+    return any_hint(text, MALL_HINTS)
 
 
 def is_clinic_query(text: str) -> bool:
-    lower = text.lower()
-    return any(h in text or h in lower for h in CLINIC_HINTS)
+    return any_hint(text, CLINIC_HINTS)
 
 
 def is_groomer_query(text: str) -> bool:
-    lower = text.lower()
-    return any(h in text or h in lower for h in GROOMER_HINTS)
+    return any_hint(text, GROOMER_HINTS)
 
 
 def complementary_place_type(text: str) -> str | None:

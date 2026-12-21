@@ -33,6 +33,7 @@ _tmp*.py
 _briefing_extract/
 xiaoshitou/
 logs/
+reports/
 data/pet_uploads/*
 !data/pet_uploads/.gitkeep
 

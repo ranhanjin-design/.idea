@@ -30,6 +30,8 @@ class IntentTests(unittest.TestCase):
         self.assertEqual(classify_intent("沙田有没有宠物友善商场？"), "place")
         self.assertEqual(classify_intent("湾仔附近的宠物诊所"), "place")
         self.assertEqual(classify_intent("中西区有没有宠物美容？"), "place")
+        self.assertEqual(classify_intent("Is there a pet park in Sha Tin?"), "place")
+        self.assertEqual(classify_intent("Which nearby pet park has a dog latrine?"), "place")
 
     def test_detect_cuisine_from_food_shop_request(self):
         self.assertEqual(detect_cuisine_in_text("找一家沙田附近的点心店"), "dim_sum")
@@ -48,6 +50,11 @@ class KnowledgeTests(unittest.TestCase):
         self.assertGreater(result["count"], 0)
         ids = {d["doc_id"] for d in result["documents"]}
         self.assertIn("rule_public_beach", ids)
+
+    def test_latrine_query_does_not_retrieve_heatstroke(self):
+        result = search_knowledge("Which nearby pet park has a dog latrine?", limit=3)
+        ids = {d["doc_id"] for d in result["documents"]}
+        self.assertNotIn("care_heatstroke_walk", ids)
 
 
 class AgentFallbackTests(unittest.TestCase):
@@ -140,6 +147,17 @@ class AgentFallbackTests(unittest.TestCase):
             {"Mong Kok", "Yau Tsim Mong"},
         )
         self.assertNotIn("cuisine", result["tool_trace"][0]["arguments"])
+        self.assertGreater(len(result.get("places") or []), 0)
+
+    def test_casual_ok_does_not_trigger_followup_after_permission_text(self):
+        from pawplan.agent.dev_fallback import try_followup_from_history
+
+        history = [
+            {"role": "user", "content": "沙田有没有获准让狗进入的食肆？"},
+            {"role": "assistant", "content": "找到 5 间「Sha Tin」获准让狗只进入的食肆。"},
+        ]
+        self.assertIsNone(try_followup_from_history("好", history))
+        self.assertIsNone(try_followup_from_history("是", history))
 
 
 if __name__ == "__main__":

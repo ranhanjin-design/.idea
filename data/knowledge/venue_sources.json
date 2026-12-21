@@ -4,14 +4,14 @@
   "restaurant_district_count": 19,
   "restaurants_added": 0,
   "restaurants_unlisted": 9,
-  "place_count": 674,
+  "place_count": 673,
   "afcd_matched_place_rows": 136,
   "afcd_matched_clinics": 90,
   "provider_matched_place_rows": 189,
   "place_sources": {
     "venue_official": 116,
     "AFCD": 136,
-    "GoPaw": 132,
+    "GoPaw": 131,
     "dogdoghk": 34,
     "petcircle": 229,
     "mall_official": 27
@@ -4757,24 +4757,6 @@
         "source_last_verified_at": "2026-11-01T16:27:45.615083+00:00",
         "service_source_url": "https://gopaw.io/venues/314-any-mo-veterinary-hospital",
         "source_record_url": "https://www.pets.gov.hk/tc_chi/animal_health_and_welfare/files/Vet_Clinics_List_20260408.pdf#page=12",
-        "source_status": "verified"
-      }
-    },
-    {
-      "entity_type": "place",
-      "entity_id": "gopaw_vet_308",
-      "identity_key": "6248018ce412bba3998392a05626cf7c1c6127b512687d5cd738efe627bb87c0",
-      "metadata": {
-        "source_url": "https://gopaw.io/venues/308-asia-pacific-animal-hospital",
-        "source_name": "GoPaw",
-        "origin_source_name": "GoPaw",
-        "original_source_url": "https://gopaw.io/venues#id=308",
-        "evidence_tier": 3,
-        "source_scope": "directory_listing",
-        "source_detail_url": "https://gopaw.io/venues/308-asia-pacific-animal-hospital",
-        "source_note": "第三方地点目录；到访前请向场地确认地址及服务。",
-        "source_last_verified_at": "2026-11-01T16:27:48.685074+00:00",
-        "service_source_url": "https://gopaw.io/venues/308-asia-pacific-animal-hospital",
         "source_status": "verified"
       }
     },

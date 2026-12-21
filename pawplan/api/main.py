@@ -5,7 +5,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from typing import Any, Literal
 
@@ -15,6 +15,9 @@ from pawplan.agent.loop import run_agent
 from pawplan.database.db import db_stats, init_database
 from pawplan.database import pet_health as pet_health_db
 from pawplan.tools.explore import explore_browse, explore_catalog, explore_map_points
+from pawplan.tools.navigation import get_directions
+from pawplan.tools.nearby import search_nearby
+from pawplan.tools.place_catalog import get_place, get_places
 from pawplan.tools.search_knowledge import search_knowledge
 from pawplan.tools.search_parks import search_parks
 from pawplan.tools.search_places import search_places
@@ -53,12 +56,16 @@ class HistoryMessage(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
     history: list[HistoryMessage] = Field(default_factory=list)
+    place_id: str | None = None
 
 
 class ChatResponse(BaseModel):
     reply: str
     mode: str
     tool_trace: list
+    places: list = Field(default_factory=list)
+    selected_place: dict | None = None
+    map_mode: str = "results"
 
 
 class SearchRequest(BaseModel):
@@ -76,6 +83,7 @@ class ParkSearchRequest(BaseModel):
     district: str
     park_type: str | None = None
     require_dog_latrine: bool = False
+    open_at: str | None = None
     limit: int = Field(default=5, ge=1, le=5)
 
 
@@ -117,6 +125,9 @@ def health():
             "pet_health_dashboard": True,
             "pet_memory_library": True,
             "pet_health_observe_basic": True,
+            "map_agent_integration": True,
+            "nearby_search": True,
+            "navigation": True,
         },
     }
 
@@ -124,11 +135,18 @@ def health():
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(body: ChatRequest):
     history = [{"role": item.role, "content": item.content} for item in body.history]
-    result = run_agent(body.message.strip(), history=history)
+    result = run_agent(
+        body.message.strip(),
+        history=history,
+        place_id=body.place_id,
+    )
     return ChatResponse(
         reply=result["reply"],
         mode=result["mode"],
         tool_trace=result.get("tool_trace") or [],
+        places=result.get("places") or [],
+        selected_place=result.get("selected_place"),
+        map_mode=result.get("map_mode") or "results",
     )
 
 
@@ -144,6 +162,7 @@ def parks(body: ParkSearchRequest):
         body.park_type,
         body.require_dog_latrine,
         body.limit,
+        open_at=body.open_at,
     )
 
 
@@ -176,10 +195,64 @@ def api_explore_browse(
 def api_explore_map(
     category: str = "all",
     district: str | None = None,
-    limit: int = 400,
+    limit: int = 2500,
     q: str | None = None,
 ):
     return explore_map_points(category, district=district, limit=limit, q=q)
+
+
+@app.get("/api/place/{place_id:path}")
+def api_get_place(place_id: str):
+    place = get_place(place_id)
+    if not place:
+        raise HTTPException(status_code=404, detail="place not found")
+    return place
+
+
+@app.get("/api/places/by-ids")
+def api_places_by_ids(ids: str):
+    place_ids = [item.strip() for item in (ids or "").split(",") if item.strip()]
+    return {"count": len(place_ids), "places": get_places(place_ids)}
+
+
+@app.get("/api/nearby")
+def api_nearby(
+    place_id: str,
+    category: str = "parks",
+    radius_km: float = 3.0,
+    limit: int = 5,
+    park_type: str | None = None,
+    require_dog_latrine: bool = False,
+):
+    return search_nearby(
+        place_id,
+        category,
+        radius_km=radius_km,
+        limit=limit,
+        park_type=park_type,
+        require_dog_latrine=require_dog_latrine,
+    )
+
+
+@app.get("/api/directions")
+def api_directions(
+    place_id: str,
+    origin: str | None = None,
+    origin_lat: float | None = None,
+    origin_lng: float | None = None,
+    redirect: int = 0,
+):
+    result = get_directions(
+        place_id,
+        origin=origin,
+        origin_lat=origin_lat,
+        origin_lng=origin_lng,
+    )
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result)
+    if redirect:
+        return RedirectResponse(result["directions_url"])
+    return result
 
 
 @app.get("/")

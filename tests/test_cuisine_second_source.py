@@ -70,7 +70,7 @@ class CuisineSecondSourceTests(unittest.TestCase):
         methods = set()
         for entry in entries:
             self.assertTrue(required.issubset(entry.keys()), msg=entry)
-            self.assertIn(entry["method"], {"osm", "human_review"})
+            self.assertIn(entry["method"], {"osm", "human_review", "gopaw"})
             methods.add(entry["method"])
         self.assertIn("human_review", methods)
 

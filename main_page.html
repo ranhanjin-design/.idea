@@ -318,6 +318,16 @@
         <!-- 3. 底部输入区域 -->
         <div class="relative z-10 p-3 md:p-4 bg-white/80 backdrop-blur-md border-t border-soft-border">
             <div class="max-w-4xl mx-auto relative">
+                <div id="selected-place-banner" class="hidden mb-2 px-3 py-2 rounded-2xl bg-orange-50 border border-orange-200 text-xs text-brand-700 flex items-center justify-between gap-2">
+                    <span id="selected-place-text">当前地点</span>
+                    <button type="button" id="clear-selected-place" class="text-orange-400 hover:text-brand-600">清除</button>
+                </div>
+                <div id="selected-place-asks" class="hidden mb-2 flex flex-wrap gap-2">
+                    <button type="button" class="quick-ask rounded-full border border-orange-200 bg-white px-3 py-1 text-xs text-brand-700 hover:bg-orange-50" data-question="这家可以带大型犬吗？">这家可以带大型犬吗？</button>
+                    <button type="button" class="quick-ask rounded-full border border-orange-200 bg-white px-3 py-1 text-xs text-brand-700 hover:bg-orange-50" data-question="这里的宠物相关规则是什么？">这里的宠物相关规则是什么？</button>
+                    <button type="button" class="quick-ask rounded-full border border-orange-200 bg-white px-3 py-1 text-xs text-brand-700 hover:bg-orange-50" data-question="营业/开放时间是什么？">营业/开放时间是什么？</button>
+                    <button type="button" class="quick-ask rounded-full border border-orange-200 bg-white px-3 py-1 text-xs text-brand-700 hover:bg-orange-50" data-question="附近有什么宠物设施？">附近有什么宠物设施？</button>
+                </div>
 
                 <!-- 输入框容器 -->
                 <div class="bg-white border border-orange-200 rounded-3xl p-2 md:p-3 shadow-lg shadow-orange-100/50 focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-200 transition-all">
@@ -473,14 +483,83 @@
         container.innerHTML = '';
 
         currentChat.messages.forEach(msg => {
-            appendMessageToDOM(msg.sender, msg.text, msg.timestamp, false);
+            appendMessageToDOM(msg.sender, msg.text, msg.timestamp, false, msg.places || null, msg.mapMode || 'results');
         });
 
         scrollToBottom();
     }
 
     // 5. 追加消息气泡 (配色调整)
-    function appendMessageToDOM(sender, text, timestamp = '刚刚', animate = true) {
+    const placeState = { placeId: null, place: null };
+
+    function selectedPlaceId() {
+        return placeState.placeId || '';
+    }
+
+    function setSelectedPlace(place) {
+        placeState.place = place || null;
+        placeState.placeId = place ? (place.place_id || '') : '';
+        if (placeState.placeId) sessionStorage.setItem('pawplan_place_id', placeState.placeId);
+        else sessionStorage.removeItem('pawplan_place_id');
+        const banner = document.getElementById('selected-place-banner');
+        const text = document.getElementById('selected-place-text');
+        const asks = document.getElementById('selected-place-asks');
+        if (!banner || !text) return;
+        if (placeState.placeId) {
+            banner.classList.remove('hidden');
+            if (asks) asks.classList.remove('hidden');
+            text.textContent = `当前地点：${(place && (place.name || place.name_zh || place.name_en)) || placeState.placeId}`;
+        } else {
+            banner.classList.add('hidden');
+            if (asks) asks.classList.add('hidden');
+        }
+    }
+
+    async function openCardDirections(placeId) {
+        if (!placeId) return;
+        const origin = prompt('请输入出发地点，例如 沙田站。留空则只打开目的地导航。') || '';
+        const params = new URLSearchParams({ place_id: placeId });
+        if (origin.trim()) params.set('origin', origin.trim());
+        const res = await fetch(`/api/directions?${params}`);
+        if (!res.ok) {
+            alert('无法生成导航链接。');
+            return;
+        }
+        const data = await res.json();
+        if (data.approximate && data.note) alert(data.note);
+        window.open(data.directions_url, '_blank', 'noopener');
+    }
+
+    function mapUrlForPlaces(places) {
+        const ids = (places || []).map(p => p.place_id).filter(Boolean);
+        return ids.length ? `/explore?ids=${encodeURIComponent(ids.join(','))}` : '/explore';
+    }
+
+    function renderPlaceCards(places, mapMode) {
+        if (!places || !places.length) return '';
+        const cards = places.map(p => {
+            const name = p.name || p.name_zh || p.name_en || p.place_id;
+            const dist = p.distance_km != null ? ` · ${p.distance_km} km` : '';
+            const category = p.category_label || p.category || '';
+            const reason = p.reason || '';
+            const facilities = p.facilities_text || '';
+            return `<div class="mt-2 p-3 rounded-xl border border-orange-100 bg-orange-50/60">
+                <div class="font-semibold text-sm">${escapeHtml(name)}${escapeHtml(dist)}</div>
+                ${category ? `<div class="text-[11px] text-brand-700 mt-1">${escapeHtml(category)}</div>` : ''}
+                ${reason ? `<div class="text-xs text-gray-600 mt-1">${escapeHtml(reason)}</div>` : ''}
+                <div class="text-xs text-gray-500 mt-1">${escapeHtml(p.address || p.district || '')}</div>
+                ${facilities ? `<div class="text-xs text-gray-500 mt-1">设施：${escapeHtml(facilities)}</div>` : ''}
+                <div class="flex flex-wrap gap-2 mt-2">
+                    <a class="text-xs font-semibold text-brand-600 underline" href="/explore?place_id=${encodeURIComponent(p.place_id)}">Show on Map</a>
+                    <button type="button" class="text-xs font-semibold text-brand-600 underline" onclick="openCardDirections('${escapeHtml(p.place_id)}')">Get Directions</button>
+                </div>
+            </div>`;
+        }).join('');
+        const mapLabel = mapMode === 'nearby' ? 'Show Nearby on Map' : 'Show All on Map';
+        return `${cards}<div class="mt-2"><a class="text-xs font-semibold text-brand-600 underline" href="${mapUrlForPlaces(places)}">${mapLabel}</a></div>`;
+    }
+
+    function appendMessageToDOM(sender, text, timestamp = '刚刚', animate = true, places = null, mapMode = 'results') {
         const container = document.getElementById('messages-container');
         // 清除空状态
         if (container.children.length === 1 && container.children[0].querySelector('.lucide-cat')) {
@@ -510,6 +589,7 @@
                     <div class="flex flex-col items-start max-w-[85%] sm:max-w-[75%]">
                         <div class="bg-white/90 border border-orange-200 text-soft-text rounded-2xl rounded-tl-sm px-4 py-3 shadow-lg text-sm md:text-base leading-relaxed break-words">
                             ${formatMarkdownText(text)}
+                            ${renderPlaceCards(places, mapMode)}
                         </div>
                         <span class="text-[10px] text-orange-400 mt-1 ml-1">${timestamp}</span>
                     </div>
@@ -543,10 +623,12 @@
             id: 'm_ai_' + Date.now(),
             sender: 'ai',
             text: aiReply,
-            timestamp: aiTimestamp
+            timestamp: aiTimestamp,
+            places: currentChat._lastPlaces || [],
+            mapMode: currentChat._lastMapMode || 'results'
         });
         if (chatNow && chatNow.id === currentChat.id) {
-            appendMessageToDOM('ai', aiReply, aiTimestamp, true);
+            appendMessageToDOM('ai', aiReply, aiTimestamp, true, currentChat._lastPlaces || null, currentChat._lastMapMode || 'results');
             renderSidebarHistory();
         }
     }
@@ -611,7 +693,7 @@
                     const res = await fetch(url, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ message: text, history })
+                        body: JSON.stringify({ message: text, history, place_id: selectedPlaceId() || null })
                     });
                     if (!res.ok) {
                         lastError = new Error(`HTTP ${res.status}`);
@@ -630,6 +712,9 @@
             if (data.mode === 'dev') {
                 aiReply += '\n\n（当前为本地演示模式：配置 DEEPSEEK_API_KEY 后启用完整 Agent）';
             }
+            currentChat._lastPlaces = data.places || [];
+            currentChat._lastMapMode = data.map_mode || 'results';
+            if (data.selected_place) setSelectedPlace(data.selected_place);
             pushAssistantReply(currentChat, aiReply);
         } catch (err) {
             pushAssistantReply(
@@ -667,6 +752,7 @@
         };
         chatState.chats.unshift(newChat);
         chatState.activeChatId = newId;
+        if (!silent) setSelectedPlace(null);
 
         if (!silent) {
             renderSidebarHistory();
@@ -775,13 +861,33 @@
     window.addEventListener('load', () => {
         lucide.createIcons();
         const params = new URLSearchParams(window.location.search);
+        const placeId = (params.get('place_id') || '').trim();
         const q = (params.get('q') || '').trim();
+        const clearBtn = document.getElementById('clear-selected-place');
+        if (clearBtn) clearBtn.onclick = () => setSelectedPlace(null);
+        document.querySelectorAll('.quick-ask').forEach(btn => {
+            btn.onclick = () => {
+                if (!selectedPlaceId()) return;
+                const input = document.getElementById('user-input');
+                if (!input) return;
+                input.value = btn.dataset.question || '';
+                sendMessage();
+            };
+        });
+        if (placeId) {
+            fetch(`/api/place/${encodeURIComponent(placeId)}`)
+                .then(res => res.ok ? res.json() : null)
+                .then(place => { if (place) setSelectedPlace(place); })
+                .catch(() => setSelectedPlace({ place_id: placeId, name: placeId }));
+        } else {
+            setSelectedPlace(null);
+        }
         if (q) {
             const input = document.getElementById('user-input');
             if (input) {
                 input.value = q;
                 autoResizeTextarea(input);
-                input.focus();
+                sendMessage();
             }
         }
     });

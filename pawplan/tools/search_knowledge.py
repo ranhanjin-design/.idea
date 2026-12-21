@@ -11,6 +11,14 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DOCS = ROOT / "data" / "knowledge" / "midterm_docs.json"
 
 TOKEN_RE = re.compile(r"[\w\u4e00-\u9fff]+", re.UNICODE)
+STOP_TOKENS = {
+    "a", "an", "the", "is", "are", "there", "which", "what", "how", "has", "have",
+    "in", "on", "at", "to", "for", "of", "and", "or", "with", "my", "me", "i",
+    "dog", "dogs", "pet", "pets", "hong", "kong", "please", "can", "could",
+    "狗", "猫", "宠物", "寵物", "犬", "什么", "什麼", "怎么", "如何", "吗", "嗎",
+    "有没有", "有沒有", "请问", "請問",
+}
+MIN_SCORE = 4.0
 
 
 def _tokenize(text: str) -> set[str]:
@@ -24,6 +32,10 @@ def _tokenize(text: str) -> set[str]:
             for i in range(len(p) - 1):
                 tokens.add(p[i : i + 2])
     return tokens
+
+
+def _content_tokens(text: str) -> set[str]:
+    return {tok for tok in _tokenize(text) if tok not in STOP_TOKENS and len(tok) > 1}
 
 
 @lru_cache(maxsize=1)
@@ -40,7 +52,7 @@ def search_knowledge(query: str, limit: int = 3) -> dict:
     if not q:
         return {"query": query, "count": 0, "documents": []}
 
-    q_tokens = _tokenize(q)
+    q_tokens = _content_tokens(q)
     scored: list[tuple[float, dict]] = []
 
     for doc in load_docs():
@@ -56,24 +68,27 @@ def search_knowledge(query: str, limit: int = 3) -> dict:
         )
         hay_l = hay.lower()
         score = 0.0
+        tag_hit = False
 
         # phrase hits
         for tag in doc.get("tags") or []:
-            if tag and tag.lower() in q.lower():
+            tag_l = (tag or "").lower()
+            if tag_l and tag_l in q.lower() and tag_l not in STOP_TOKENS:
                 score += 3.0
-            if tag and tag.lower() in hay_l and tag.lower() in q.lower():
+                tag_hit = True
+            if tag_l and tag_l in hay_l and tag_l in q.lower() and tag_l not in STOP_TOKENS:
                 score += 1.0
 
-        overlap = _tokenize(hay) & q_tokens
+        overlap = _content_tokens(hay) & q_tokens
         score += len(overlap) * 1.2
 
         # title boost
-        title = (doc.get("title_zh") or "") + " " + (doc.get("title_en") or "")
+        title = ((doc.get("title_zh") or "") + " " + (doc.get("title_en") or "")).lower()
         for tok in q_tokens:
-            if tok and tok in title.lower():
+            if tok and tok in title:
                 score += 2.0
 
-        if score > 0:
+        if score >= MIN_SCORE and (tag_hit or overlap):
             scored.append((score, doc))
 
     scored.sort(key=lambda x: (-x[0], -float(x[1].get("confidence") or 0)))

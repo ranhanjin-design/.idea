@@ -1,5 +1,7 @@
 from pawplan.database.db import get_connection
-from pawplan.normalize import normalize_district
+from pawplan.normalize import marker_match_sql, normalize_district, park_districts_for_query
+from pawplan.tools.area_search import nearest_locality_rows, search_area
+from pawplan.tools.park_hours import is_open_at, parse_requested_minutes
 
 
 def search_parks(
@@ -7,6 +9,7 @@ def search_parks(
     park_type: str | None = None,
     require_dog_latrine: bool = False,
     limit: int = 5,
+    open_at: str | int | None = None,
 ) -> dict:
     """Search LCSD pet gardens / inclusive parks. Parameterized only."""
     limit = max(1, min(int(limit), 5))
@@ -18,6 +21,8 @@ def search_parks(
             "pet_garden": "pet_garden",
             "dog_garden": "pet_garden",
             "petgarden": "pet_garden",
+            "pet_park": "pet_garden",
+            "dog_park": "pet_garden",
             "inclusive_park": "inclusive_park",
             "inclusive": "inclusive_park",
             "ipp": "inclusive_park",
@@ -31,8 +36,24 @@ def search_parks(
         }
         type_norm = aliases.get(raw) or aliases.get(park_type) or raw
 
-    clauses = ["district = :district"]
-    params: dict = {"district": district_norm, "limit": limit}
+    open_minutes = None
+    if isinstance(open_at, int):
+        open_minutes = open_at
+    elif isinstance(open_at, str) and open_at.strip():
+        if open_at.strip().isdigit():
+            open_minutes = int(open_at.strip())
+        else:
+            open_minutes = parse_requested_minutes(open_at)
+
+    area = search_area(district)
+    park_districts = park_districts_for_query(district) or park_districts_for_query(district_norm) or [district_norm]
+    placeholders = ", ".join(f":d{i}" for i in range(len(park_districts)))
+    clauses = [f"district IN ({placeholders})"]
+    params: dict = {f"d{i}": value for i, value in enumerate(park_districts)}
+    if area.get("markers"):
+        marker_sql, marker_params = marker_match_sql(area["markers"])
+        clauses.append(marker_sql)
+        params.update(marker_params)
     if type_norm in {"pet_garden", "inclusive_park"}:
         clauses.append("park_type = :park_type")
         params["park_type"] = type_norm
@@ -49,20 +70,52 @@ def search_parks(
     ORDER BY
       CASE park_type WHEN 'pet_garden' THEN 0 ELSE 1 END,
       name_en ASC
-    LIMIT :limit
     """
 
     conn = get_connection()
+    match_mode = "district"
     try:
         rows = conn.execute(sql, params).fetchall()
+        if area.get("locality"):
+            match_mode = "locality"
+            if not rows:
+                nearby_clauses = [f"district IN ({placeholders})"]
+                nearby_params = {f"d{i}": value for i, value in enumerate(park_districts)}
+                if type_norm in {"pet_garden", "inclusive_park"}:
+                    nearby_clauses.append("park_type = :park_type")
+                    nearby_params["park_type"] = type_norm
+                if require_dog_latrine:
+                    nearby_clauses.append("facilities_json LIKE :latrine")
+                    nearby_params["latrine"] = '%"has_dog_latrine": true%'
+                candidates = conn.execute(
+                    f"""
+                    SELECT park_id, park_type, name_en, name_zh, district, address,
+                           facilities_json, opening_hours, phone, latitude, longitude,
+                           source_url, last_verified_at
+                    FROM parks
+                    WHERE {' AND '.join(nearby_clauses)}
+                    """,
+                    nearby_params,
+                ).fetchall()
+                rows = nearest_locality_rows(conn, area, candidates)
+                if rows:
+                    match_mode = "nearby"
     finally:
         conn.close()
 
     parks = []
+    skipped_unparsed_hours = 0
     for row in rows:
+        if open_minutes is not None:
+            hours = row["opening_hours"]
+            if not is_open_at(hours, open_minutes):
+                if not hours:
+                    skipped_unparsed_hours += 1
+                continue
         parks.append(
             {
                 "park_id": row["park_id"],
+                "place_id": f"park:{row['park_id']}",
                 "park_type": row["park_type"],
                 "name_en": row["name_en"],
                 "name_zh": row["name_zh"],
@@ -77,14 +130,19 @@ def search_parks(
                 "last_verified_at": row["last_verified_at"],
             }
         )
+        if len(parks) >= limit:
+            break
 
     return {
         "query": {
-            "district": district_norm,
+            "district": area.get("label") or district_norm,
             "park_type": type_norm,
             "require_dog_latrine": require_dog_latrine,
+            "open_at": open_minutes,
             "limit": limit,
         },
         "count": len(parks),
         "parks": parks,
+        "skipped_unparsed_hours": skipped_unparsed_hours,
+        "match_mode": match_mode,
     }

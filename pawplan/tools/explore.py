@@ -7,8 +7,14 @@ import sqlite3
 from typing import Any
 
 from pawplan.database.db import get_connection
-from pawplan.ingestion.geocode import DISTRICT_CENTROIDS
-from pawplan.normalize import CANONICAL_DISTRICTS, normalize_district
+from pawplan.ingestion.geocode import DISTRICT_CENTROIDS, is_district_centroid, stable_jitter
+from pawplan.normalize import (
+    CANONICAL_DISTRICTS,
+    MONG_KOK_LOCALITY_MARKERS,
+    normalize_district,
+    park_districts_for_query,
+    resolve_search_area,
+)
 from pawplan.sources import apply_source_metadata, place_source_order, source_fields
 
 DISTRICT_LABELS: dict[str, str] = {
@@ -178,8 +184,15 @@ def _browse_restaurants(
     where = ["dog_permission = 1"]
     params: list[Any] = []
     if district:
-        where.append("district = ?")
-        params.append(district)
+        area = resolve_search_area(district)
+        if area.get("locality"):
+            districts = area["districts"]
+            where.append("district IN (" + ",".join("?" for _ in districts) + ")")
+            params.extend(districts)
+            _append_locality_markers(where, params, area["markers"])
+        else:
+            where.append("district = ?")
+            params.append(district)
     where_sql = " AND ".join(where)
     total = _count(conn, f"SELECT COUNT(*) FROM restaurants WHERE {where_sql}", tuple(params))
     rows = conn.execute(
@@ -198,6 +211,7 @@ def _browse_restaurants(
         {
             **source_fields(r),
             "id": r["restaurant_id"],
+            "place_id": f"restaurant:{r['restaurant_id']}",
             "licence_no": r["licence_no"],
             "name_en": r["name_en"],
             "name_zh": r["name_zh"],
@@ -220,6 +234,62 @@ def _browse_restaurants(
     }
 
 
+def _append_locality_markers(where: list[str], params: list[Any], markers: list[str]) -> None:
+    if not markers:
+        return
+    parts = []
+    for marker in markers:
+        like = f"%{marker}%"
+        parts.extend(
+            [
+                "IFNULL(address, '') LIKE ?",
+                "IFNULL(name_zh, '') LIKE ?",
+                "IFNULL(name_en, '') LIKE ?",
+            ]
+        )
+        params.extend([like, like, like])
+    where.append("(" + " OR ".join(parts) + ")")
+
+
+def _append_park_district(where: list[str], params: list[Any], district: str | None) -> None:
+    if not district:
+        return
+    area = resolve_search_area(district)
+    if area.get("locality"):
+        districts = area["districts"]
+        where.append("district IN (" + ",".join("?" for _ in districts) + ")")
+        params.extend(districts)
+        _append_locality_markers(where, params, area["markers"])
+        return
+    districts = park_districts_for_query(district) or [district]
+    where.append("district IN (" + ",".join("?" for _ in districts) + ")")
+    params.extend(districts)
+
+
+def _append_place_district(where: list[str], params: list[Any], district: str | None) -> None:
+    if not district:
+        return
+    area = resolve_search_area(district)
+    if area.get("locality"):
+        districts = area["districts"]
+        where.append("district IN (" + ",".join("?" for _ in districts) + ")")
+        params.extend(districts)
+        _append_locality_markers(where, params, area["markers"])
+        return
+    if district != "Mong Kok":
+        where.append("district = ?")
+        params.append(district)
+        return
+    markers = [f"%{marker}%" for marker in MONG_KOK_LOCALITY_MARKERS]
+    locality = " OR ".join(
+        ["IFNULL(address, '') LIKE ?"] * len(markers)
+        + ["IFNULL(name_zh, '') LIKE ?"] * len(markers)
+        + ["IFNULL(name_en, '') LIKE ?"] * len(markers)
+    )
+    where.append(f"(district = ? OR (district = ? AND ({locality})))")
+    params.extend(["Mong Kok", "Yau Tsim Mong", *(markers * 3)])
+
+
 def _browse_parks(
     conn: sqlite3.Connection,
     district: str | None,
@@ -228,9 +298,7 @@ def _browse_parks(
 ) -> dict[str, Any]:
     where = ["1=1"]
     params: list[Any] = []
-    if district:
-        where.append("district = ?")
-        params.append(district)
+    _append_park_district(where, params, district)
     where_sql = " AND ".join(where)
     try:
         total = _count(conn, f"SELECT COUNT(*) FROM parks WHERE {where_sql}", tuple(params))
@@ -260,6 +328,7 @@ def _browse_parks(
         items.append(
             {
                 "id": r["park_id"],
+                "place_id": f"park:{r['park_id']}",
                 "name_en": r["name_en"],
                 "name_zh": r["name_zh"],
                 "address": r["address"],
@@ -291,9 +360,7 @@ def _browse_places(
     placeholders = ",".join("?" * len(types))
     where = [f"place_type IN ({placeholders})"]
     params: list[Any] = list(types)
-    if district:
-        where.append("district = ?")
-        params.append(district)
+    _append_place_district(where, params, district)
     where_sql = " AND ".join(where)
     try:
         total = _count(conn, f"SELECT COUNT(*) FROM places WHERE {where_sql}", tuple(params))
@@ -328,6 +395,7 @@ def _browse_places(
             {
                 **source_fields(r),
                 "id": r["place_id"],
+                "place_id": r["place_id"],
                 "name_en": r["name_en"],
                 "name_zh": r["name_zh"],
                 "address": r["address"],
@@ -347,11 +415,7 @@ def _browse_places(
 
 def _jitter(place_id: str, lat: float, lon: float) -> tuple[float, float]:
     """Spread stacked district-centroid pins so they remain clickable."""
-    seed = abs(hash(place_id)) % 360
-    # ~250–450 m at Hong Kong latitude
-    dlat = 0.0035 * ((seed % 17) / 16.0 - 0.5)
-    dlon = 0.0038 * (((seed // 17) % 17) / 16.0 - 0.5)
-    return lat + dlat, lon + dlon
+    return stable_jitter(place_id, lat, lon)
 
 
 def _resolve_coords(
@@ -362,9 +426,14 @@ def _resolve_coords(
 ) -> tuple[float, float, str] | None:
     if lat is not None and lon is not None:
         try:
-            return float(lat), float(lon), "geocoded"
+            flat, flon = float(lat), float(lon)
         except (TypeError, ValueError):
-            pass
+            flat = flon = None
+        else:
+            if is_district_centroid(district, flat, flon):
+                jlat, jlon = _jitter(place_id or "", flat, flon)
+                return jlat, jlon, "district_centroid"
+            return flat, flon, "geocoded"
     key = normalize_district(district) if district else None
     if key and key in DISTRICT_CENTROIDS:
         clat, clon = DISTRICT_CENTROIDS[key]
@@ -387,15 +456,22 @@ def _query_category_rows(
         where = ["dog_permission = 1"]
         params: list[Any] = []
         if district_n:
-            where.append("district = ?")
-            params.append(district_n)
+            area = resolve_search_area(district_n)
+            if area.get("locality"):
+                districts = area["districts"]
+                where.append("district IN (" + ",".join("?" for _ in districts) + ")")
+                params.extend(districts)
+                _append_locality_markers(where, params, area["markers"])
+            else:
+                where.append("district = ?")
+                params.append(district_n)
         if like:
             where.append(
                 "(name_en LIKE ? OR name_zh LIKE ? OR address LIKE ? OR district LIKE ?)"
             )
             params.extend([like, like, like, like])
         sql = f"""
-            SELECT restaurant_id AS id, name_en, name_zh, address, district,
+            SELECT restaurant_id, restaurant_id AS id, name_en, name_zh, address, district,
                    latitude, longitude, source_url, 'restaurant' AS place_type,
                    'restaurants' AS category
             FROM restaurants
@@ -408,16 +484,14 @@ def _query_category_rows(
     if category == "parks":
         where = ["1=1"]
         params = []
-        if district_n:
-            where.append("district = ?")
-            params.append(district_n)
+        _append_park_district(where, params, district_n)
         if like:
             where.append(
                 "(name_en LIKE ? OR name_zh LIKE ? OR IFNULL(address,'') LIKE ? OR district LIKE ?)"
             )
             params.extend([like, like, like, like])
         sql = f"""
-            SELECT park_id AS id, name_en, name_zh, address, district,
+            SELECT park_id, park_id AS id, name_en, name_zh, address, district,
                    latitude, longitude, source_url, park_type AS place_type,
                    'parks' AS category
             FROM parks
@@ -440,16 +514,14 @@ def _query_category_rows(
         placeholders = ",".join("?" * len(types))
         where = [f"place_type IN ({placeholders})"]
         params = list(types)
-        if district_n:
-            where.append("district = ?")
-            params.append(district_n)
+        _append_place_district(where, params, district_n)
         if like:
             where.append(
                 "(name_en LIKE ? OR name_zh LIKE ? OR IFNULL(address,'') LIKE ? OR district LIKE ?)"
             )
             params.extend([like, like, like, like])
         sql = f"""
-            SELECT place_id AS id, name_en, name_zh, address, district,
+            SELECT place_id, place_id AS id, name_en, name_zh, address, district,
                    latitude, longitude, source_url, source_name, place_type,
                    ? AS category
             FROM places
@@ -466,14 +538,14 @@ def _query_category_rows(
 def explore_map_points(
     category: str = "all",
     district: str | None = None,
-    limit: int = 400,
+    limit: int = 2500,
     q: str | None = None,
 ) -> dict[str, Any]:
     """Compact lat/lng payload for the Explore map (supports category=all)."""
     category = (category or "all").strip().lower()
     district_n = normalize_district(district) if district else None
     q_n = (q or "").strip() or None
-    limit = max(1, min(int(limit), 800))
+    limit = max(1, min(int(limit), 2500))
 
     cats = (
         ["restaurants", "parks", "malls", "vets", "groomers"]
@@ -492,7 +564,7 @@ def explore_map_points(
             "error": "unknown_category",
         }
 
-    per_cat = max(1, limit // len(cats)) if len(cats) > 1 else limit
+    per_cat = limit
     conn = get_connection()
     try:
         rows: list[sqlite3.Row] = []
@@ -517,15 +589,24 @@ def explore_map_points(
         if not coords:
             continue
         lat, lon, precision = coords
+        if not (22.1 <= lat <= 22.6 and 113.8 <= lon <= 114.5):
+            continue
         if precision == "geocoded":
             geocoded += 1
         else:
             fallback += 1
         cat = r["category"] if "category" in r.keys() else category
+        if cat == "restaurants":
+            place_id = f"restaurant:{r['restaurant_id'] if 'restaurant_id' in r.keys() else r['id']}"
+        elif cat == "parks":
+            place_id = f"park:{r['park_id'] if 'park_id' in r.keys() else r['id']}"
+        else:
+            place_id = r["place_id"] if "place_id" in r.keys() else r["id"]
         points.append(
             {
                 **source_fields(r),
                 "id": r["id"],
+                "place_id": place_id,
                 "name_en": r["name_en"],
                 "name_zh": r["name_zh"],
                 "address": r["address"],

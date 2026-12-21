@@ -9,6 +9,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -190,7 +193,8 @@
             </button>
         </div>
         <div class="flex gap-2 mt-3">
-            <button type="button" id="detail-ask" class="flex-1 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold py-2.5">问 Agent</button>
+            <button type="button" id="detail-ask" class="flex-1 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold py-2.5">Ask PawPlan</button>
+            <button type="button" id="detail-nav" class="rounded-xl border border-gray-200 text-gray-700 text-sm font-semibold px-3 py-2.5">Get Directions</button>
             <button type="button" id="detail-list" class="rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold px-3 py-2.5">列表</button>
         </div>
     </div>
@@ -221,6 +225,7 @@ const state = {
     category: 'all',
     district: null,
     q: '',
+    focusConsumed: false,
     map: null,
     layer: null,
     markers: {},
@@ -291,11 +296,18 @@ function initMap() {
         zoomControl: false,
         attributionControl: true,
     }).setView(HK_CENTER, 12);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap',
+    L.tileLayer('https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png', {
+        maxZoom: 20,
+        attribution: '&copy; 香港地政总署 / CSDI',
     }).addTo(state.map);
-    state.layer = L.layerGroup().addTo(state.map);
+    L.tileLayer('https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/WGS84/{z}/{x}/{y}.png', {
+        maxZoom: 20,
+        attribution: '&copy; 香港地政总署',
+    }).addTo(state.map);
+    state.layer = (typeof L.markerClusterGroup === 'function')
+        ? L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 48 })
+        : L.layerGroup();
+    state.layer.addTo(state.map);
     state.map.on('click', () => closeDetail());
     setTimeout(() => state.map.invalidateSize(), 100);
 }
@@ -313,10 +325,11 @@ function renderMarkers(points) {
         });
         m.on('click', (e) => {
             L.DomEvent.stopPropagation(e);
-            selectPlace(p.id);
+            selectPlace(placeKey(p));
         });
         m.addTo(state.layer);
         state.markers[p.id] = m;
+        if (p.place_id) state.markers[p.place_id] = m;
         bounds.push([p.latitude, p.longitude]);
     });
     if (bounds.length === 1) {
@@ -329,16 +342,24 @@ function renderMarkers(points) {
     renderList(points);
 }
 
+function placeKey(p) {
+    return (p && (p.place_id || p.id)) || '';
+}
+
+function findPoint(id) {
+    return state.points.find(x => x.id === id || x.place_id === id);
+}
+
 function selectPlace(id) {
-    const p = state.points.find(x => x.id === id);
+    const p = findPoint(id);
     if (!p) return;
     // reset previous marker
     if (state.selected && state.markers[state.selected]) {
-        const prev = state.points.find(x => x.id === state.selected);
+        const prev = findPoint(state.selected);
         state.markers[state.selected].setIcon(makeIcon(catOf(prev || {}), false));
     }
-    state.selected = id;
-    const m = state.markers[id];
+    state.selected = placeKey(p);
+    const m = state.markers[p.id] || state.markers[placeKey(p)];
     if (m) {
         m.setIcon(makeIcon(catOf(p), true));
         state.map.setView(m.getLatLng(), Math.max(state.map.getZoom(), 14), { animate: true });
@@ -386,16 +407,16 @@ function showDetail(p) {
     document.getElementById('detail-card').classList.add('show');
     document.getElementById('sheet').classList.remove('open');
     document.getElementById('detail-ask').onclick = () => {
-        const q = `Tell me about ${p.name_zh || p.name_en || ''} in ${p.district || ''} — can I bring my dog?`;
-        location.href = `/?q=${encodeURIComponent(q)}`;
+        location.href = `/?place_id=${encodeURIComponent(placeKey(p))}`;
     };
+    document.getElementById('detail-nav').onclick = () => openDirections(p);
     lucide.createIcons();
 }
 
 function closeDetail() {
     document.getElementById('detail-card').classList.remove('show');
     if (state.selected && state.markers[state.selected]) {
-        const prev = state.points.find(x => x.id === state.selected);
+        const prev = findPoint(state.selected);
         if (prev) state.markers[state.selected].setIcon(makeIcon(catOf(prev), false));
     }
     state.selected = null;
@@ -414,7 +435,7 @@ function renderList(points) {
     list.innerHTML = points.slice(0, 80).map(p => {
         const cat = catOf(p);
         const meta = CAT_META[cat] || CAT_META.all;
-        return `<div class="list-item" data-id="${esc(p.id)}">
+        return `<div class="list-item" data-id="${esc(placeKey(p))}">
             <div class="flex items-start gap-3">
                 <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-white" style="background:${meta.color}">
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${iconPath(meta.icon)}</svg>
@@ -492,12 +513,82 @@ async function loadCatalog() {
     renderDistChips();
 }
 
+async function openDirections(p) {
+    if (!p || p.latitude == null || p.longitude == null) {
+        alert('这个地点缺少坐标，暂时无法打开导航。');
+        return;
+    }
+    let origin = '';
+    if (navigator.geolocation) {
+        const useCurrent = confirm('用当前位置作为起点？取消则可手动输入出发地。');
+        if (useCurrent) {
+            origin = await new Promise(resolve => {
+                navigator.geolocation.getCurrentPosition(
+                    pos => resolve(`${pos.coords.latitude},${pos.coords.longitude}`),
+                    () => resolve(''),
+                    { enableHighAccuracy: true, timeout: 8000 }
+                );
+            });
+        }
+    }
+    if (!origin) origin = prompt('请输入出发地点，例如 沙田站') || '';
+    const params = new URLSearchParams({ place_id: placeKey(p) });
+    if (origin) params.set('origin', origin);
+    const res = await fetch(`${apiBase()}/api/directions?${params}`);
+    if (!res.ok) {
+        alert('无法生成导航链接。');
+        return;
+    }
+    const data = await res.json();
+    window.open(data.directions_url, '_blank', 'noopener');
+}
+
+function pointFromPlace(place) {
+    return {
+        id: place.legacy_id || place.place_id,
+        place_id: place.place_id,
+        name_en: place.name_en,
+        name_zh: place.name_zh,
+        address: place.address,
+        district: place.district,
+        latitude: place.latitude,
+        longitude: place.longitude,
+        precision: place.precision,
+        place_type: place.place_type,
+        category: place.category,
+        source_url: place.source_url,
+        evidence_tier: place.evidence_tier,
+        source_note: place.source_note,
+    };
+}
+
+async function loadSelectedIds(ids) {
+    const res = await fetch(`${apiBase()}/api/places/by-ids?ids=${encodeURIComponent(ids.join(','))}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.places || [])
+        .filter(p => p.latitude != null && p.longitude != null)
+        .map(pointFromPlace);
+}
+
 async function loadMap() {
     document.getElementById('count-text').textContent = '加载中…';
     closeDetail();
+    const pageParams = new URLSearchParams(location.search);
+    const focusIds = (pageParams.get('ids') || pageParams.get('place_id') || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+    if (!state.focusConsumed && focusIds.length) {
+        state.focusConsumed = true;
+        const points = await loadSelectedIds(focusIds);
+        renderMarkers(points);
+        if (focusIds[0]) selectPlace(focusIds[0]);
+        return;
+    }
     const params = new URLSearchParams({
         category: state.category,
-        limit: state.category === 'all' ? '500' : '400',
+        limit: '2500',
     });
     if (state.district) params.set('district', state.district);
     if (state.q) params.set('q', state.q);

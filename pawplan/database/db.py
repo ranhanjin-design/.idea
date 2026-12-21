@@ -170,8 +170,9 @@ def get_db_path() -> Path:
 def get_connection() -> sqlite3.Connection:
     path = get_db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+    conn = sqlite3.connect(path, timeout=30)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 30000")
     return conn
 
 
@@ -232,6 +233,12 @@ def init_database(force_seed: bool = False, apply_second_source: bool = True) ->
             apply_second_source_to_db()
         except (OSError, ValueError, json.JSONDecodeError, sqlite3.Error) as exc:
             print(f"[pawplan] second-source cuisine patch skipped: {exc}")
+    try:
+        from pawplan.ingestion.geocode import ensure_coordinates
+
+        ensure_coordinates()
+    except Exception as exc:  # noqa: BLE001 — keep boot resilient
+        print(f"[pawplan] coordinate backfill skipped: {exc}")
 
 
 def db_stats() -> dict:

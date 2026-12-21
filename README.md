@@ -12,12 +12,13 @@
    - 按地区查询**宠物友善商场 / 宠物诊所 / 美容**：匹配的政府来源优先，其次为场地自有网页，再以第三方详情补缺；医疗、宠物准入和具体服务的证据范围分别说明。  
    - **菜系筛选**：用户点名点心/咖啡/菜系时按**菜系第二源**过滤；**菜系第二源 = OSM + GoPaw 目录（学生项目获授权自取）+ 人工核实**；食环署无菜系字段。店名启发式仅作低置信猜测，不能当作已确认菜系。**无法确认则说明，并询问是否改查获准带狗食肆**；不把不匹配结果当推荐  
 4. **结果可追溯**：地点结果来自数据库，含名称、地区、来源、核实日期；无结果明确告知。  
-5. **工具调用记录**：记录工具名、参数、结果数量；无关问题 `tool_trace` 为空。
+5. **工具调用记录**：记录工具名、参数、结果数量；无关问题 `tool_trace` 为空。  
+6. **地图与 Agent 整合**：统一 `place_id`；地图选中地点后可 Ask PawPlan；聊天结果可 Show on Map / Show All on Map；支持附近搜索和基本导航。
 
 ## 明确不支持（期中）
 
 - 把菜系标签当作官方确认的推荐  
-- 多地点行程、路线优化、实时重规划、用户档案；地图目前仅支持地点浏览和来源查看。  
+- 多地点行程、路线优化、实时重规划。地图已支持地点浏览、Ask PawPlan 上下文追问、Show on Map 和基本导航。  
 
 获准食肆查询语义 = **该区 FEHD 获准名单**。菜系第二源 = OSM + [GoPaw](https://gopaw.io/)（`/api/venues`，项目获授权自行采集）+ 人工核实；食环署无菜系字段。未匹配店铺不得强行标注。
 
@@ -51,6 +52,9 @@ python -m pawplan.api.main
 - `湾仔有没有宠物共享公园？`  
 - `沙田有没有宠物友善商场？`  
 - `湾仔附近的宠物诊所`  
+- 地图选中沙田餐厅后：`这家餐厅允许大型犬进入吗？`  
+- 同一地点追问：`这家餐厅附近有什么狗公园？`  
+- 同一地点追问：`怎么去？`  
 
 ## API
 
@@ -62,11 +66,15 @@ python -m pawplan.api.main
 | POST | `/api/parks` | 公园检索 |
 | POST | `/api/places` | 商场 / 诊所 / 美容检索（GoPaw） |
 | POST | `/api/search` | 获准食肆检索（地区；可选 `cuisine`） |
+| GET | `/api/place/{place_id}` | 按统一 `place_id` 取地点 |
+| GET | `/api/places/by-ids` | 按逗号分隔的 `place_id` 批量取地点 |
+| GET | `/api/nearby` | 以选中地点为中心的直线附近搜索 |
+| GET | `/api/directions` | 生成导航链接；`redirect=1` 直接跳转地图 |
 
 ## 测试命令
 
-本次上传前的离线回归结果：104 项中 102 项通过。原有两项未通过分别是餐厅坐标覆盖率为 0，
-以及菜系测试的允许来源尚未包含已有的 GoPaw 记录；本次地点来源相关检查全部通过。
+离线回归：`PAWPLAN_FORCE_DEV=1 python -m unittest discover -s tests -v`，当前 146 项全部通过。
+地图/Agent 整合见 `tests/test_map_agent_integration.py`；评估报告：`python scripts/eval_report.py`。
 
 ```powershell
 # 推荐：离线全量回归（无外网、不调用付费模型）
@@ -92,6 +100,7 @@ python -m unittest tests.test_chat_markdown -v
 | 证据分层：Tier 1 官方 / Tier 2 商场官网 / Tier 3 社区目录 | `docs/evidence_tiers.md` |
 | API 端到端（health / knowledge / parks / search / chat） | `tests/test_api_e2e.py` |
 | 数据溯源与体量 | `tests/test_data_quality.py` |
+| 地图与 Agent 同一 `place_id`、追问、附近、导航 | `tests/test_map_agent_integration.py` |
 
 **通过条件：** 上述测试全部通过。分层细则见 `docs/evidence_tiers.md`。
 

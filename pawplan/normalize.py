@@ -77,6 +77,191 @@ DISTRICT_ALIASES: dict[str, str] = {
 
 CANONICAL_DISTRICTS = sorted(set(DISTRICT_ALIASES.values()))
 
+# FEHD restaurant lists keep Mong Kok as its own district.
+# LCSD parks store the same area under Yau Tsim Mong.
+# Complementary venue records mix both labels, so Mong Kok place lookup
+# also includes Yau Tsim Mong rows whose address or name is in Mong Kok.
+MONG_KOK_LOCALITY_MARKERS = ("旺角", "mong kok", "mongkok")
+
+
+def park_districts_for_query(district: str | None) -> list[str]:
+    locality = lookup_locality(district)
+    if locality:
+        return list(locality["districts"])
+    key = normalize_district(district) or (district or "")
+    if key == "Mong Kok":
+        return ["Yau Tsim Mong"]
+    return [key] if key else []
+
+
+def place_districts_for_query(district: str | None) -> list[str]:
+    locality = lookup_locality(district)
+    if locality:
+        return list(locality["districts"])
+    key = normalize_district(district) or (district or "")
+    if key == "Mong Kok":
+        return ["Mong Kok", "Yau Tsim Mong"]
+    return [key] if key else []
+
+
+def districts_compatible(left: str | None, right: str | None) -> bool:
+    a = normalize_district(left) or (left or "")
+    b = normalize_district(right) or (right or "")
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    return {a, b} == {"Mong Kok", "Yau Tsim Mong"}
+
+
+def mong_kok_locality_sql(alias: str = "") -> str:
+    prefix = f"{alias}." if alias else ""
+    checks = []
+    for index, _marker in enumerate(MONG_KOK_LOCALITY_MARKERS):
+        checks.append(f"IFNULL({prefix}address, '') LIKE :mk{index}")
+        checks.append(f"IFNULL({prefix}name_zh, '') LIKE :mk{index}")
+        checks.append(f"IFNULL({prefix}name_en, '') LIKE :mk{index}")
+    locality = " OR ".join(checks)
+    return (
+        f"({prefix}district = 'Mong Kok' OR "
+        f"({prefix}district = 'Yau Tsim Mong' AND ({locality})))"
+    )
+
+
+def mong_kok_locality_params() -> dict[str, str]:
+    return {f"mk{index}": f"%{marker}%" for index, marker in enumerate(MONG_KOK_LOCALITY_MARKERS)}
+
+
+# Neighbourhoods are not stored as districts. Records keep the parent
+# 18-district label, and the neighbourhood appears in the address or name.
+# 旺角 stays a restaurant district alias and is handled separately.
+_LOCALITY_ROWS: tuple[tuple[str, str, tuple[str, ...], tuple[str, ...]], ...] = (
+    ("tai_wai", "大围", ("Sha Tin",), ("大围", "大圍", "tai wai", "taiwai")),
+    ("ma_on_shan", "马鞍山", ("Sha Tin",), ("马鞍山", "馬鞍山", "ma on shan")),
+    ("fo_tan", "火炭", ("Sha Tin",), ("火炭", "fo tan")),
+    ("tseung_kwan_o", "将军澳", ("Sai Kung",), ("将军澳", "將軍澳", "tseung kwan o")),
+    ("tiu_keng_leng", "调景岭", ("Sai Kung",), ("调景岭", "調景嶺", "tiu keng leng")),
+    ("hang_hau", "坑口", ("Sai Kung",), ("坑口", "hang hau")),
+    ("po_lam", "宝琳", ("Sai Kung",), ("宝琳", "寶琳", "po lam")),
+    ("hung_hom", "红磡", ("Kowloon City",), ("红磡", "紅磡", "hung hom")),
+    ("to_kwa_wan", "土瓜湾", ("Kowloon City",), ("土瓜湾", "土瓜灣", "to kwa wan")),
+    ("ho_man_tin", "何文田", ("Kowloon City",), ("何文田", "ho man tin")),
+    ("kowloon_tong", "九龙塘", ("Kowloon City", "Sham Shui Po"), ("九龙塘", "九龍塘", "kowloon tong")),
+    ("cheung_sha_wan", "长沙湾", ("Sham Shui Po",), ("长沙湾", "長沙灣", "cheung sha wan")),
+    ("lai_chi_kok", "荔枝角", ("Sham Shui Po",), ("荔枝角", "lai chi kok")),
+    ("mei_foo", "美孚", ("Sham Shui Po",), ("美孚", "mei foo")),
+    ("diamond_hill", "钻石山", ("Wong Tai Sin",), ("钻石山", "鑽石山", "diamond hill")),
+    ("lok_fu", "乐富", ("Wong Tai Sin",), ("乐富", "樂富", "lok fu")),
+    ("ngau_tau_kok", "牛头角", ("Kwun Tong",), ("牛头角", "牛頭角", "ngau tau kok")),
+    ("lam_tin", "蓝田", ("Kwun Tong",), ("蓝田", "藍田", "lam tin")),
+    ("north_point", "北角", ("Eastern",), ("北角", "north point")),
+    ("quarry_bay", "鲗鱼涌", ("Eastern",), ("鲗鱼涌", "鰂魚涌", "quarry bay")),
+    ("tai_koo", "太古", ("Eastern",), ("太古城", "太古坊", "tai koo")),
+    ("shau_kei_wan", "筲箕湾", ("Eastern",), ("筲箕湾", "筲箕灣", "shau kei wan")),
+    ("chai_wan", "柴湾", ("Eastern",), ("柴湾", "柴灣", "chai wan")),
+    ("tin_hau", "天后", ("Eastern",), ("天后", "tin hau")),
+    ("aberdeen", "香港仔", ("Southern",), ("香港仔", "aberdeen")),
+    ("ap_lei_chau", "鸭脷洲", ("Southern",), ("鸭脷洲", "鴨脷洲", "ap lei chau")),
+    ("stanley", "赤柱", ("Southern",), ("赤柱", "stanley")),
+    ("pok_fu_lam", "薄扶林", ("Southern",), ("薄扶林", "pok fu lam")),
+    ("sheung_wan", "上环", ("Central/Western",), ("上环", "上環", "sheung wan")),
+    ("sai_ying_pun", "西营盘", ("Central/Western",), ("西营盘", "西營盤", "sai ying pun")),
+    ("kennedy_town", "坚尼地城", ("Central/Western",), ("坚尼地城", "堅尼地城", "kennedy town")),
+    ("admiralty", "金钟", ("Central/Western", "Wan Chai"), ("金钟", "金鐘", "admiralty")),
+    ("happy_valley", "跑马地", ("Wan Chai",), ("跑马地", "跑馬地", "happy valley")),
+    ("tai_kok_tsui", "大角咀", ("Yau Tsim Mong",), ("大角咀", "tai kok tsui")),
+    ("kwai_fong", "葵芳", ("Kwai Tsing",), ("葵芳", "kwai fong")),
+    ("kwai_chung", "葵涌", ("Kwai Tsing",), ("葵涌", "kwai chung")),
+    ("tsing_yi", "青衣", ("Kwai Tsing",), ("青衣", "tsing yi")),
+    ("tung_chung", "东涌", ("Islands",), ("东涌", "東涌", "tung chung")),
+    ("discovery_bay", "愉景湾", ("Islands",), ("愉景湾", "愉景灣", "discovery bay")),
+    ("tin_shui_wai", "天水围", ("Yuen Long",), ("天水围", "天水圍", "tin shui wai")),
+    ("fanling", "粉岭", ("North",), ("粉岭", "粉嶺", "fanling")),
+    ("sheung_shui", "上水", ("North",), ("上水", "sheung shui")),
+    ("tai_po_market", "大埔墟", ("Tai Po",), ("大埔墟", "tai po market")),
+)
+
+LOCALITY_SPECS: dict[str, dict] = {
+    loc_id: {
+        "id": loc_id,
+        "label": label,
+        "districts": districts,
+        "markers": markers,
+    }
+    for loc_id, label, districts, markers in _LOCALITY_ROWS
+}
+
+LOCALITY_ALIASES: dict[str, str] = {}
+for _loc_id, _label, _districts, _markers in _LOCALITY_ROWS:
+    LOCALITY_ALIASES[_label] = _loc_id
+    for _marker in _markers:
+        LOCALITY_ALIASES[_marker] = _loc_id
+        LOCALITY_ALIASES[_marker.lower()] = _loc_id
+
+
+def lookup_locality(value: str | None) -> dict | None:
+    raw = (value or "").strip()
+    if not raw:
+        return None
+    loc_id = LOCALITY_ALIASES.get(raw) or LOCALITY_ALIASES.get(raw.lower())
+    if loc_id:
+        return LOCALITY_SPECS[loc_id]
+    lower = raw.lower()
+    hits = []
+    for alias, alias_id in LOCALITY_ALIASES.items():
+        if alias and (alias in raw or alias in lower):
+            hits.append((len(alias), alias_id))
+    if not hits:
+        return None
+    hits.sort(reverse=True)
+    return LOCALITY_SPECS[hits[0][1]]
+
+
+def detect_locality_in_text(text: str) -> dict | None:
+    if not text:
+        return None
+    lower = text.lower()
+    hits = []
+    for alias, loc_id in LOCALITY_ALIASES.items():
+        if alias and (alias in text or alias in lower):
+            hits.append((len(alias), loc_id))
+    if not hits:
+        return None
+    hits.sort(reverse=True)
+    return LOCALITY_SPECS[hits[0][1]]
+
+
+def resolve_search_area(value: str | None) -> dict:
+    """Resolve a user district or neighbourhood into stored district labels."""
+    locality = lookup_locality(value)
+    if locality:
+        return {
+            "label": locality["label"],
+            "districts": list(locality["districts"]),
+            "markers": list(locality["markers"]),
+            "locality": locality["id"],
+        }
+    district = normalize_district(value) or (value or "")
+    return {
+        "label": district,
+        "districts": [district] if district else [],
+        "markers": [],
+        "locality": None,
+    }
+
+
+def marker_match_sql(markers: list[str] | tuple[str, ...], prefix: str = "") -> tuple[str, dict[str, str]]:
+    column_prefix = f"{prefix}." if prefix else ""
+    checks = []
+    params: dict[str, str] = {}
+    for index, marker in enumerate(markers):
+        key = f"loc{index}"
+        params[key] = f"%{marker}%"
+        checks.append(f"IFNULL({column_prefix}address, '') LIKE :{key}")
+        checks.append(f"IFNULL({column_prefix}name_zh, '') LIKE :{key}")
+        checks.append(f"IFNULL({column_prefix}name_en, '') LIKE :{key}")
+    return "(" + " OR ".join(checks) + ")", params
+
 CUISINE_ALIASES: dict[str, str] = {
     "dim_sum": "dim_sum",
     "dim sum": "dim_sum",
@@ -295,9 +480,12 @@ def infer_cuisine_from_name(name_en: str, name_zh: str) -> tuple[str, float]:
 
 
 def detect_district_in_text(text: str) -> str | None:
-    """Find first district mentioned in free text (for agent fallback)."""
+    """Find first district or neighbourhood mentioned in free text."""
     if not text:
         return None
+    locality = detect_locality_in_text(text)
+    if locality:
+        return locality["label"]
     # Prefer longer Chinese aliases first
     items = sorted(DISTRICT_ALIASES.items(), key=lambda kv: len(kv[0]), reverse=True)
     lower = text.lower()

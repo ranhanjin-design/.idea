@@ -8,6 +8,7 @@ from pawplan.agent.dev_fallback import _cards_from_trace, run_dev_answer, try_fo
 from pawplan.agent.logutil import log_event
 from pawplan.agent.prompts import SYSTEM_PROMPT
 from pawplan.agent.tools_schema import TOOLS
+from pawplan.tools.map_link import map_href_for_search, map_href_from_trace
 from pawplan.tools.navigation import get_directions
 from pawplan.tools.nearby import search_nearby
 from pawplan.tools.place_catalog import card_from_search_row, get_place
@@ -172,12 +173,14 @@ def run_agent(
                 "reply_preview": reply[:240],
             }
         )
+        places = decorate_place_cards(_cards_from_trace(trace))
         return {
             "reply": reply,
             "mode": "followup",
             "tool_trace": trace,
-            "places": decorate_place_cards(_cards_from_trace(trace)),
+            "places": places,
             "map_mode": "results",
+            "map_href": map_href_from_trace(trace, places, "results"),
         }
 
     force_dev = os.environ.get("PAWPLAN_FORCE_DEV", "").strip() in {"1", "true", "TRUE", "yes"}
@@ -193,13 +196,17 @@ def run_agent(
                 "reply_preview": result["reply"][:240],
             }
         )
+        places = result.get("places") or []
+        map_mode = result.get("map_mode") or "results"
         return {
             "reply": result["reply"],
             "mode": "dev",
             "tool_trace": result["tool_trace"],
-            "places": result.get("places") or [],
+            "places": places,
             "selected_place": result.get("selected_place"),
-            "map_mode": result.get("map_mode") or "results",
+            "map_mode": map_mode,
+            "map_href": result.get("map_href")
+            or map_href_from_trace(result["tool_trace"], places, map_mode),
         }
 
     max_steps = int(os.environ.get("MAX_TOOL_STEPS", "4"))
@@ -243,13 +250,16 @@ def run_agent(
                     "reply_preview": reply[:240],
                 }
             )
+            cards = decorate_place_cards(places)
+            map_mode = "nearby" if any(item.get("tool") == "search_nearby" for item in tool_trace) else "results"
             return {
                 "reply": reply,
                 "mode": "deepseek",
                 "tool_trace": tool_trace,
-                "places": decorate_place_cards(places),
+                "places": cards,
                 "selected_place": selected_place,
-                "map_mode": "nearby" if any(item.get("tool") == "search_nearby" for item in tool_trace) else "results",
+                "map_mode": map_mode,
+                "map_href": map_href_from_trace(tool_trace, cards, map_mode),
             }
 
         messages.append(message.model_dump(exclude_none=True))
@@ -271,13 +281,17 @@ def run_agent(
                     used["cuisine"] = args["cuisine"]
             else:
                 used = args
-            tool_trace.append(
-                {
-                    "tool": call.function.name,
-                    "arguments": used,
-                    "result_count": result.get("count"),
-                }
-            )
+            trace_item = {
+                "tool": call.function.name,
+                "arguments": used,
+                "result_count": result.get("count"),
+            }
+            if result.get("total") is not None:
+                trace_item["total"] = result.get("total")
+            href = map_href_for_search(call.function.name, used, result)
+            if href:
+                trace_item["map_href"] = href
+            tool_trace.append(trace_item)
             places.extend(_cards_from_tool_result(call.function.name, result))
             messages.append(
                 {
@@ -297,11 +311,14 @@ def run_agent(
             "error": "tool_step_limit",
         }
     )
+    cards = decorate_place_cards(places)
+    map_mode = "nearby" if any(item.get("tool") == "search_nearby" for item in tool_trace) else "results"
     return {
         "reply": reply,
         "mode": "deepseek",
         "tool_trace": tool_trace,
-        "places": decorate_place_cards(places),
+        "places": cards,
         "selected_place": selected_place,
-        "map_mode": "nearby" if any(item.get("tool") == "search_nearby" for item in tool_trace) else "results",
+        "map_mode": map_mode,
+        "map_href": map_href_from_trace(tool_trace, cards, map_mode),
     }

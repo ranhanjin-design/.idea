@@ -242,6 +242,7 @@ def answer_selected_place(question: str, place_id: str) -> tuple[str, list[dict]
                 "require_dog_latrine": require_latrine,
             },
             "result_count": result.get("count", 0),
+            "total": result.get("total", result.get("count", 0)),
         }]
         if park_type == "pet_garden":
             label = "宠物公园"
@@ -306,40 +307,69 @@ def answer_selected_place(question: str, place_id: str) -> tuple[str, list[dict]
                 else:
                     lines.append("可以换一个类别，或改查同一地区的名单。")
             if inclusive_parks:
+                inclusive_shown = len(inclusive_parks)
+                inclusive_total = int(result.get("inclusive_total") or inclusive_shown)
                 lines.append("")
                 lines.append(
-                    "以下为 3 公里内的宠物共享公园，不是宠物公园；一般须牵绳，部分只开放指定位置："
+                    (
+                        f"3 公里内有 {inclusive_total} 个宠物共享公园，先列出最近 {inclusive_shown} 个。"
+                        "这些不是宠物公园；一般须牵绳，部分只开放指定位置："
+                        if inclusive_total > inclusive_shown
+                        else "以下为 3 公里内的宠物共享公园，不是宠物公园；一般须牵绳，部分只开放指定位置："
+                    )
                 )
                 lines.append("")
                 _append_place_lines(lines, inclusive_parks)
                 nearby_cards.extend(inclusive_parks)
             return "\n".join(lines), trace, nearby_cards
 
+        shown = int(result.get("count") or 0)
+        nearby_total = int(result.get("total") or shown)
         if approximate:
             lines = [
                 f"当前地点 **{name}** 的坐标是分区近似位置，不能给出精确直线距离。",
-                f"以下是同一地区可核对的 {result['count']} 个{label}：",
+                (
+                    f"同一地区有 {nearby_total} 个可核对的{label}{extra}，先列出 {shown} 个："
+                    if nearby_total > shown
+                    else f"以下是同一地区可核对的 {shown} 个{label}："
+                ),
                 "",
             ]
         elif expanded_from is not None:
             lines = [
-                f"{expanded_from:g} 公里内没有找到{label}{extra}，已放宽到 {used_radius:g} 公里。",
+                (
+                    f"{expanded_from:g} 公里内没有找到{label}{extra}，已放宽到 {used_radius:g} 公里，"
+                    f"附近有 {nearby_total} 个，先列出最近 {shown} 个。"
+                    if nearby_total > shown
+                    else f"{expanded_from:g} 公里内没有找到{label}{extra}，已放宽到 {used_radius:g} 公里。"
+                ),
                 "以下距离为直线距离，不是步行或驾车路程。",
                 "",
             ]
         else:
             show_radius = used_radius if used_radius is not None else radius
             lines = [
-                f"以 **{name}** 为中心，{show_radius:g} 公里内找到 {result['count']} 个{label}：",
+                (
+                    f"以 **{name}** 为中心，{show_radius:g} 公里内有 {nearby_total} 个{label}{extra}，先列出最近 {shown} 个："
+                    if nearby_total > shown
+                    else f"以 **{name}** 为中心，{show_radius:g} 公里内找到 {shown} 个{label}："
+                ),
                 "以下距离为直线距离，不是步行或驾车路程。",
                 "",
             ]
         _append_place_lines(lines, result["places"])
         nearby_cards.extend(result["places"])
         if inclusive_parks:
+            inclusive_shown = len(inclusive_parks)
+            inclusive_total = int(result.get("inclusive_total") or inclusive_shown)
             lines.append("")
             lines.append(
-                "以下为 3 公里内的宠物共享公园，不是宠物公园；一般须牵绳，部分只开放指定位置："
+                (
+                    f"3 公里内有 {inclusive_total} 个宠物共享公园，先列出最近 {inclusive_shown} 个。"
+                    "这些不是宠物公园；一般须牵绳，部分只开放指定位置："
+                    if inclusive_total > inclusive_shown
+                    else "以下为 3 公里内的宠物共享公园，不是宠物公园；一般须牵绳，部分只开放指定位置："
+                )
             )
             lines.append("")
             _append_place_lines(lines, inclusive_parks)

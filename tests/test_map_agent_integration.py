@@ -751,6 +751,65 @@ class MapAgentIntegrationTests(unittest.TestCase):
         self.assertTrue(any(t["tool"] == "search_parks" for t in data["tool_trace"]))
         self.assertNotEqual((data.get("selected_place") or {}).get("place_id"), self.restaurant_place_id)
 
+    def test_sha_tin_restaurant_reply_uses_district_total_and_filter_map(self):
+        conn = get_connection()
+        try:
+            total = conn.execute(
+                "SELECT COUNT(*) FROM restaurants WHERE district = 'Sha Tin' AND dog_permission = 1"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        self.assertGreater(total, 5)
+        res = self.client.post("/api/chat", json={"message": "沙田有没有获准让狗进入的食肆？"})
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertIn(str(total), data["reply"])
+        self.assertIn("先列出", data["reply"])
+        self.assertEqual(len(data["places"]), 5)
+        self.assertEqual(data.get("map_href"), "/explore?category=restaurants&district=Sha+Tin")
+        mapped = self.client.get(
+            "/api/explore/map",
+            params={"category": "restaurants", "district": "Sha Tin", "limit": 2500},
+        )
+        self.assertEqual(mapped.status_code, 200)
+        self.assertEqual(mapped.json()["count"], total)
+
+    def test_sha_tin_inclusive_park_reply_uses_total(self):
+        result = self.client.post("/api/parks", json={"district": "Sha Tin", "park_type": "inclusive_park", "limit": 5})
+        self.assertEqual(result.status_code, 200)
+        payload = result.json()
+        total = int(payload.get("total") or 0)
+        if total <= 5:
+            self.skipTest("Sha Tin inclusive parks are not above the chat cap")
+        chat = self.client.post("/api/chat", json={"message": "沙田有没有共享公园？"}).json()
+        self.assertIn(str(total), chat["reply"])
+        self.assertEqual(len(chat.get("places") or []), 5)
+        self.assertIn("park_type=inclusive_park", chat.get("map_href") or "")
+        mapped = self.client.get(
+            "/api/explore/map",
+            params={
+                "category": "parks",
+                "district": "Sha Tin",
+                "park_type": "inclusive_park",
+                "limit": 2500,
+            },
+        ).json()
+        self.assertEqual(mapped["count"], total)
+        self.assertTrue(all(point.get("place_type") == "inclusive_park" for point in mapped["points"]))
+
+    def test_nearby_map_keeps_listed_place_ids(self):
+        chat = self.client.post(
+            "/api/chat",
+            json={
+                "message": "这家餐厅附近有什么狗公园？",
+                "place_id": self.restaurant_place_id,
+            },
+        ).json()
+        self.assertEqual(chat.get("map_mode"), "nearby")
+        href = chat.get("map_href") or ""
+        self.assertTrue(href.startswith("/explore?ids="))
+        self.assertNotIn("category=parks", href)
+
 
 if __name__ == "__main__":
     unittest.main()

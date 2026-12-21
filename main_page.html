@@ -483,7 +483,7 @@
         container.innerHTML = '';
 
         currentChat.messages.forEach(msg => {
-            appendMessageToDOM(msg.sender, msg.text, msg.timestamp, false, msg.places || null, msg.mapMode || 'results');
+            appendMessageToDOM(msg.sender, msg.text, msg.timestamp, false, msg.places || null, msg.mapMode || 'results', msg.mapHref || null);
         });
 
         scrollToBottom();
@@ -530,12 +530,13 @@
         window.open(data.directions_url, '_blank', 'noopener');
     }
 
-    function mapUrlForPlaces(places) {
+    function mapUrlForPlaces(places, mapMode, mapHref) {
+        if (mapMode !== 'nearby' && mapHref) return mapHref;
         const ids = (places || []).map(p => p.place_id).filter(Boolean);
         return ids.length ? `/explore?ids=${encodeURIComponent(ids.join(','))}` : '/explore';
     }
 
-    function renderPlaceCards(places, mapMode) {
+    function renderPlaceCards(places, mapMode, mapHref) {
         if (!places || !places.length) return '';
         const cards = places.map(p => {
             const name = p.name || p.name_zh || p.name_en || p.place_id;
@@ -556,10 +557,10 @@
             </div>`;
         }).join('');
         const mapLabel = mapMode === 'nearby' ? 'Show Nearby on Map' : 'Show All on Map';
-        return `${cards}<div class="mt-2"><a class="text-xs font-semibold text-brand-600 underline" href="${mapUrlForPlaces(places)}">${mapLabel}</a></div>`;
+        return `${cards}<div class="mt-2"><a class="text-xs font-semibold text-brand-600 underline" href="${mapUrlForPlaces(places, mapMode, mapHref)}">${mapLabel}</a></div>`;
     }
 
-    function appendMessageToDOM(sender, text, timestamp = '刚刚', animate = true, places = null, mapMode = 'results') {
+    function appendMessageToDOM(sender, text, timestamp = '刚刚', animate = true, places = null, mapMode = 'results', mapHref = null) {
         const container = document.getElementById('messages-container');
         // 清除空状态
         if (container.children.length === 1 && container.children[0].querySelector('.lucide-cat')) {
@@ -589,7 +590,7 @@
                     <div class="flex flex-col items-start max-w-[85%] sm:max-w-[75%]">
                         <div class="bg-white/90 border border-orange-200 text-soft-text rounded-2xl rounded-tl-sm px-4 py-3 shadow-lg text-sm md:text-base leading-relaxed break-words">
                             ${formatMarkdownText(text)}
-                            ${renderPlaceCards(places, mapMode)}
+                            ${renderPlaceCards(places, mapMode, mapHref)}
                         </div>
                         <span class="text-[10px] text-orange-400 mt-1 ml-1">${timestamp}</span>
                     </div>
@@ -625,10 +626,11 @@
             text: aiReply,
             timestamp: aiTimestamp,
             places: currentChat._lastPlaces || [],
-            mapMode: currentChat._lastMapMode || 'results'
+            mapMode: currentChat._lastMapMode || 'results',
+            mapHref: currentChat._lastMapHref || null
         });
         if (chatNow && chatNow.id === currentChat.id) {
-            appendMessageToDOM('ai', aiReply, aiTimestamp, true, currentChat._lastPlaces || null, currentChat._lastMapMode || 'results');
+            appendMessageToDOM('ai', aiReply, aiTimestamp, true, currentChat._lastPlaces || null, currentChat._lastMapMode || 'results', currentChat._lastMapHref || null);
             renderSidebarHistory();
         }
     }
@@ -714,6 +716,7 @@
             }
             currentChat._lastPlaces = data.places || [];
             currentChat._lastMapMode = data.map_mode || 'results';
+            currentChat._lastMapHref = data.map_href || null;
             if (data.selected_place) setSelectedPlace(data.selected_place);
             pushAssistantReply(currentChat, aiReply);
         } catch (err) {

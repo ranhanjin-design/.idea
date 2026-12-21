@@ -163,7 +163,9 @@ def search_places(
     finally:
         conn.close()
 
-    places = sorted((r for r in rows if r.get("source_status") != "unverified"), key=place_source_order)[:limit]
+    verified = sorted((r for r in rows if r.get("source_status") != "unverified"), key=place_source_order)
+    total = len(verified)
+    places = verified[:limit]
 
     sources = {p.get("source_name") for p in places}
     if type_group in {"vet", "clinic"}:
@@ -204,6 +206,7 @@ def search_places(
             "limit": limit,
         },
         "count": len(places),
+        "total": total,
         "source_note": source_note,
         "places": places,
         "match_mode": match_mode,

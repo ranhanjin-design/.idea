@@ -66,6 +66,7 @@ class ChatResponse(BaseModel):
     places: list = Field(default_factory=list)
     selected_place: dict | None = None
     map_mode: str = "results"
+    map_href: str | None = None
 
 
 class SearchRequest(BaseModel):
@@ -147,6 +148,7 @@ def chat(body: ChatRequest):
         places=result.get("places") or [],
         selected_place=result.get("selected_place"),
         map_mode=result.get("map_mode") or "results",
+        map_href=result.get("map_href"),
     )
 
 
@@ -187,8 +189,15 @@ def api_explore_browse(
     district: str | None = None,
     limit: int = 24,
     offset: int = 0,
+    park_type: str | None = None,
 ):
-    return explore_browse(category, district=district, limit=limit, offset=offset)
+    return explore_browse(
+        category,
+        district=district,
+        limit=limit,
+        offset=offset,
+        park_type=park_type,
+    )
 
 
 @app.get("/api/explore/map")
@@ -197,8 +206,15 @@ def api_explore_map(
     district: str | None = None,
     limit: int = 2500,
     q: str | None = None,
+    park_type: str | None = None,
 ):
-    return explore_map_points(category, district=district, limit=limit, q=q)
+    return explore_map_points(
+        category,
+        district=district,
+        limit=limit,
+        q=q,
+        park_type=park_type,
+    )
 
 
 @app.get("/api/place/{place_id:path}")

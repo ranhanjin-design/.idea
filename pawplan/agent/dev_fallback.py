@@ -14,6 +14,13 @@ from pawplan.agent.intent import (
 from pawplan.agent.place_context import answer_selected_place, has_deictic_place_language
 from pawplan.normalize import cuisine_label_zh, detect_cuisine_in_text
 from pawplan.normalize import detect_district_in_text
+from pawplan.tools.map_link import (
+    PLACE_CATEGORY,
+    district_explore_href,
+    ids_explore_href,
+    map_href_from_trace,
+    shown_list_header,
+)
 from pawplan.tools.place_catalog import card_from_search_row, get_place
 from pawplan.tools.place_name_search import search_places_by_name
 from pawplan.tools.place_reason import decorate_place_cards
@@ -197,20 +204,26 @@ def _answer_parks(user_question: str, district: str) -> tuple[str, list[dict]]:
     if open_minutes is not None and hours_asked:
         args["open_at"] = open_minutes
     result = search_parks(**args)
+    shown = int(result["count"])
+    total = int(result.get("total") or shown)
     trace = [
         {
             "tool": "search_parks",
             "arguments": args,
-            "result_count": result["count"],
+            "result_count": shown,
+            "total": total,
         }
     ]
     if result["count"] == 0 and park_type and "open_at" not in args:
         relaxed = search_parks(district=district, limit=5)
+        shown = int(relaxed["count"])
+        total = int(relaxed.get("total") or shown)
         trace.append(
             {
                 "tool": "search_parks",
                 "arguments": {"district": district, "limit": 5},
-                "result_count": relaxed["count"],
+                "result_count": shown,
+                "total": total,
                 "note": "relaxed_park_type",
             }
         )
@@ -219,12 +232,25 @@ def _answer_parks(user_question: str, district: str) -> tuple[str, list[dict]]:
         result = relaxed
         if result.get("match_mode") == "nearby":
             header = (
-                f"「{district}」没有直接对应的公园记录；以下是附近 {result['count']} 个相关场地："
+                f"「{district}」没有直接对应的公园记录；附近有 {total} 个相关场地，先列出 {shown} 个："
+                if total > shown
+                else f"「{district}」没有直接对应的公园记录；以下是附近 {shown} 个相关场地："
+            )
+            trace[-1]["map_href"] = ids_explore_href(
+                [f"park:{row['park_id']}" for row in result["parks"]]
             )
         else:
-            header = (
-                f"未找到指定类型的完全匹配；以下是 {district} 的 {result['count']} 个相关场地："
+            header = shown_list_header(
+                total=total,
+                shown=shown,
+                scope=f"未找到指定类型的完全匹配；{district}",
+                unit="个",
+                noun="相关场地",
+                found_prefix=f"未找到指定类型的完全匹配；以下是 {district} 的",
             )
+            if total <= shown:
+                header = f"未找到指定类型的完全匹配；以下是 {district} 的 {shown} 个相关场地："
+            trace[-1]["map_href"] = district_explore_href("parks", district)
     elif result["count"] == 0:
         if args.get("open_at") is not None:
             return (
@@ -236,9 +262,35 @@ def _answer_parks(user_question: str, district: str) -> tuple[str, list[dict]]:
     else:
         label = district + (f"、{park_type}" if park_type else "")
         if result.get("match_mode") == "nearby":
-            header = f"「{district}」没有直接对应的公园记录；以下是附近 {result['count']} 个场地："
+            header = (
+                f"「{district}」没有直接对应的公园记录；附近有 {total} 个场地，先列出最近 {shown} 个："
+                if total > shown
+                else f"「{district}」没有直接对应的公园记录；以下是附近 {shown} 个场地："
+            )
+            trace[0]["map_href"] = ids_explore_href(
+                [row["place_id"] for row in result["parks"]]
+            )
         else:
-            header = f"找到 {result['count']} 个符合「{label}」的场地："
+            header = shown_list_header(
+                total=total,
+                shown=shown,
+                scope=f"「{label}」",
+                unit="个",
+                noun="场地",
+                found_prefix=f"找到",
+            )
+            if total <= shown:
+                header = f"找到 {shown} 个符合「{label}」的场地："
+            if args.get("open_at") is not None or require_latrine:
+                trace[0]["map_href"] = ids_explore_href(
+                    [row["place_id"] for row in result["parks"]]
+                )
+            else:
+                trace[0]["map_href"] = district_explore_href(
+                    "parks",
+                    district,
+                    park_type if park_type in {"pet_garden", "inclusive_park"} else None,
+                )
 
     type_label = {
         "pet_garden": "宠物公园",
@@ -304,8 +356,16 @@ def _answer_restaurants(user_question: str, district: str) -> tuple[str, list[di
     if cuisine:
         label = cuisine_label_zh(cuisine)
         if result.get("cuisine_confirmed") and result["count"] > 0:
+            cuisine_total = int(result.get("total") or result["count"])
+            cuisine_shown = int(result["count"])
+            cuisine_header = (
+                f"按菜系「{label}」筛选到 {cuisine_total} 间「{district}」获准带狗食肆，先列出 {cuisine_shown} 间。"
+                if cuisine_total > cuisine_shown
+                else f"按菜系「{label}」筛选到 {cuisine_shown} 间「{district}」获准带狗食肆。"
+            )
+            trace[0]["map_href"] = ids_explore_href(result.get("match_place_ids") or [])
             lines = [
-                f"按菜系「{label}」筛选到 {result['count']} 间「{district}」获准带狗食肆。",
+                cuisine_header,
                 "食环署公开名单**没有官方菜系字段**，以下仅按互补来源（OSM/人工核实）匹配，"
                 "**非正式官方确认**，不能当作已核实的菜系推荐。",
                 "",
@@ -335,8 +395,27 @@ def _answer_restaurants(user_question: str, district: str) -> tuple[str, list[di
     if result["count"] == 0:
         return (f"数据库中暂无「{district}」的匹配食肆。可以换一个地区再试。", trace)
 
+    shown = int(result["count"])
+    total = int(result.get("total") or shown)
+    trace[0]["total"] = total
+    if result.get("match_mode") == "nearby":
+        trace[0]["map_href"] = ids_explore_href(
+            [row["place_id"] for row in result["restaurants"]]
+        )
+        header = (
+            f"「{district}」没有直接对应的食肆记录；附近有 {total} 间，先列出最近 {shown} 间。"
+            if total > shown
+            else f"「{district}」没有直接对应的食肆记录；以下是附近 {shown} 间："
+        )
+    else:
+        trace[0]["map_href"] = district_explore_href("restaurants", district)
+        header = (
+            f"「{district}」有 {total} 间获准让狗只进入的食肆，先列出 {shown} 间。"
+            if total > shown
+            else f"找到 {shown} 间「{district}」获准让狗只进入的食肆："
+        )
     lines = [
-        f"找到 {result['count']} 间「{district}」获准让狗只进入的食肆：",
+        header,
         "",
     ]
     lines.extend(_format_restaurant_block(result["restaurants"], district))
@@ -367,6 +446,7 @@ def _answer_complementary_places(
                 "limit": 5,
             },
             "result_count": result["count"],
+            "total": int(result.get("total") or result["count"]),
         }
     ]
     if result["count"] == 0:
@@ -375,9 +455,30 @@ def _answer_complementary_places(
             "可以换一个地区，或改查获准带狗食肆 / 宠物公园。",
             trace,
         )
+    shown = int(result["count"])
+    total = int(result.get("total") or shown)
+    if result.get("match_mode") == "nearby":
+        trace[0]["map_href"] = ids_explore_href(
+            [row.get("place_id") or "" for row in result["places"]]
+        )
+        header = (
+            f"「{district}」没有直接对应的{label}；附近有 {total} 个，先列出最近 {shown} 个："
+            if total > shown
+            else f"「{district}」没有直接对应的{label}；以下是附近 {shown} 个："
+        )
+    else:
+        trace[0]["map_href"] = district_explore_href(
+            PLACE_CATEGORY.get(place_type, "malls"),
+            district,
+        )
+        header = (
+            f"「{district}」有 {total} 个{label}，先列出 {shown} 个。"
+            if total > shown
+            else f"找到 {shown} 个「{district}」{label}："
+        )
     note = result.get("source_note") or "互补地点目录，非政府名单。"
     lines = [
-        f"找到 {result['count']} 个「{district}」{label}：",
+        header,
         note,
         "",
     ]
@@ -636,12 +737,14 @@ def run_dev_answer(
         reply, trace = _answer_place(user_question)
     else:
         reply, trace = _answer_knowledge(user_question)
+    places = decorate_place_cards(_cards_from_trace(trace))
     return {
         "reply": reply,
         "tool_trace": trace,
-        "places": decorate_place_cards(_cards_from_trace(trace)),
+        "places": places,
         "selected_place": None,
         "map_mode": "results",
+        "map_href": map_href_from_trace(trace, places, "results"),
     }
 
 

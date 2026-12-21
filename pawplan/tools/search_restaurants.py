@@ -59,16 +59,13 @@ def search_restaurants(
 
     conn = get_connection()
     match_mode = "locality" if area.get("locality") else "district"
+    total = 0
+    match_ids: list[str] = []
     try:
         district_permission_count = _permission_count(conn, district)
         _area, cuisine_clause, cuisine_params = _area_filters(district, "r")
         if cuisine_code:
-            rows = conn.execute(
-                f"""
-                SELECT r.restaurant_id, r.licence_no, r.name_en, r.name_zh, r.district, r.address,
-                       r.latitude, r.longitude, r.opening_hours_json, r.source_url, r.last_verified_at,
-                       c.cuisine_code, c.cuisine_label_zh, c.cuisine_label_en,
-                       c.cuisine_source_url, c.cuisine_confidence
+            cuisine_where = f"""
                 FROM restaurants r
                 INNER JOIN restaurant_cuisines c
                     ON c.restaurant_id = r.restaurant_id
@@ -82,17 +79,40 @@ def search_restaurants(
                     OR LOWER(c.cuisine_source_url) LIKE 'human_review://%'
                     OR LOWER(c.cuisine_source_url) LIKE 'human://pawplan%'
                   )
+            """
+            cuisine_bind = {
+                **cuisine_params,
+                "cuisine": cuisine_code,
+                "min_conf": MIN_CUISINE_CONFIDENCE,
+            }
+            total = int(
+                conn.execute(
+                    f"SELECT COUNT(DISTINCT r.restaurant_id) {cuisine_where}",
+                    cuisine_bind,
+                ).fetchone()[0]
+            )
+            match_ids = [
+                f"restaurant:{row[0]}"
+                for row in conn.execute(
+                    f"SELECT r.restaurant_id {cuisine_where} ORDER BY c.cuisine_confidence DESC, r.name_en ASC",
+                    cuisine_bind,
+                )
+            ]
+            rows = conn.execute(
+                f"""
+                SELECT r.restaurant_id, r.licence_no, r.name_en, r.name_zh, r.district, r.address,
+                       r.latitude, r.longitude, r.opening_hours_json, r.source_url, r.last_verified_at,
+                       c.cuisine_code, c.cuisine_label_zh, c.cuisine_label_en,
+                       c.cuisine_source_url, c.cuisine_confidence
+                {cuisine_where}
                 ORDER BY c.cuisine_confidence DESC, r.name_en ASC
                 LIMIT :limit
                 """,
-                {
-                    **cuisine_params,
-                    "cuisine": cuisine_code,
-                    "min_conf": MIN_CUISINE_CONFIDENCE,
-                    "limit": limit,
-                },
+                {**cuisine_bind, "limit": limit},
             ).fetchall()
         else:
+            total = district_permission_count
+            match_ids = []
             rows = conn.execute(
                 f"""
                 SELECT r.restaurant_id, r.licence_no, r.name_en, r.name_zh, r.district, r.address,
@@ -117,7 +137,9 @@ def search_restaurants(
                 """,
                 parent_params,
             ).fetchall()
-            rows = nearest_locality_rows(conn, area, candidates)[:limit]
+            nearby_rows = nearest_locality_rows(conn, area, candidates)
+            total = len(nearby_rows)
+            rows = nearby_rows[:limit]
             if rows:
                 match_mode = "nearby"
         rows = apply_source_metadata(conn, "restaurant", rows)
@@ -175,12 +197,14 @@ def search_restaurants(
     result = {
         "query": query,
         "count": len(restaurants),
+        "total": total,
         "restaurants": restaurants,
         "scope_note": scope_note,
         "cuisine_filter_applied": bool(cuisine_code),
         "cuisine_confirmed": confirmed,
         "match_mode": match_mode,
+        "district_permission_count": district_permission_count,
     }
     if cuisine_code:
-        result["district_permission_count"] = district_permission_count
+        result["match_place_ids"] = match_ids
     return result

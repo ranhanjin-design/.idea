@@ -103,7 +103,7 @@ def search_parks(
     finally:
         conn.close()
 
-    parks = []
+    matched = []
     skipped_unparsed_hours = 0
     for row in rows:
         if open_minutes is not None:
@@ -112,7 +112,7 @@ def search_parks(
                 if not hours:
                     skipped_unparsed_hours += 1
                 continue
-        parks.append(
+        matched.append(
             {
                 "park_id": row["park_id"],
                 "place_id": f"park:{row['park_id']}",
@@ -130,8 +130,7 @@ def search_parks(
                 "last_verified_at": row["last_verified_at"],
             }
         )
-        if len(parks) >= limit:
-            break
+    parks = matched[:limit]
 
     return {
         "query": {
@@ -142,6 +141,7 @@ def search_parks(
             "limit": limit,
         },
         "count": len(parks),
+        "total": len(matched),
         "parks": parks,
         "skipped_unparsed_hours": skipped_unparsed_hours,
         "match_mode": match_mode,

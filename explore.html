@@ -224,6 +224,7 @@ const CAT_ORDER = ['all', 'restaurants', 'parks', 'malls', 'vets', 'groomers'];
 const state = {
     category: 'all',
     district: null,
+    parkType: null,
     q: '',
     focusConsumed: false,
     map: null,
@@ -480,6 +481,7 @@ function renderCatChips() {
     row.querySelectorAll('[data-cat]').forEach(btn => {
         btn.onclick = () => {
             state.category = btn.dataset.cat;
+            if (state.category !== 'parks') state.parkType = null;
             renderCatChips();
             loadMap();
         };
@@ -591,6 +593,7 @@ async function loadMap() {
         limit: '2500',
     });
     if (state.district) params.set('district', state.district);
+    if (state.parkType) params.set('park_type', state.parkType);
     if (state.q) params.set('q', state.q);
     const res = await fetch(`${apiBase()}/api/explore/map?${params}`);
     if (!res.ok) {
@@ -604,6 +607,8 @@ async function loadMap() {
     u.searchParams.set('category', state.category);
     if (state.district) u.searchParams.set('district', state.district);
     else u.searchParams.delete('district');
+    if (state.parkType) u.searchParams.set('park_type', state.parkType);
+    else u.searchParams.delete('park_type');
     if (state.q) u.searchParams.set('q', state.q);
     else u.searchParams.delete('q');
     history.replaceState(null, '', u);
@@ -667,6 +672,7 @@ searchClear.onclick = () => {
     const params = new URLSearchParams(location.search);
     if (params.get('category')) state.category = params.get('category');
     if (params.get('district')) state.district = params.get('district');
+    if (params.get('park_type')) state.parkType = params.get('park_type');
     if (params.get('q')) {
         state.q = params.get('q');
         searchInput.value = state.q;

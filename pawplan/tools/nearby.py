@@ -356,12 +356,14 @@ def search_nearby(
             item["distance_km"] = None
             item["distance_note"] = "same_district_approximate"
             hits.append(item)
-        hits.sort(key=lambda row: (row.get("name") or "", row.get("place_id") or ""))
+            hits.sort(key=lambda row: (row.get("name") or "", row.get("place_id") or ""))
+        total = len(hits)
         hits = hits[:limit]
         return {
             "query": query,
             "origin": origin,
             "count": len(hits),
+            "total": total,
             "places": hits,
             "distance_type": "same_district",
             "used_radius_km": None,
@@ -380,9 +382,11 @@ def search_nearby(
         if hits:
             break
     expanded_from = radius_km if used_radius > radius_km + 1e-9 else None
+    total = len(hits)
     hits = hits[:limit]
 
     inclusive_parks: list[dict] = []
+    inclusive_total = 0
     nearest_fallback = None
     want_inclusive = category_n == "parks" and park_type == "pet_garden" and (
         expanded_from is not None or not hits
@@ -396,7 +400,9 @@ def search_nearby(
                 require_dog_latrine=bool(require_dog_latrine),
             )
         )
-        inclusive_parks = _precise_hits(origin, inclusive_candidates, 3.0)[:limit]
+        inclusive_hits = _precise_hits(origin, inclusive_candidates, 3.0)
+        inclusive_total = len(inclusive_hits)
+        inclusive_parks = inclusive_hits[:limit]
     if category_n == "parks" and park_type == "pet_garden" and not hits:
         nearest_fallback = _nearest_reliable(origin, candidates)
 
@@ -410,11 +416,13 @@ def search_nearby(
         "query": query,
         "origin": origin,
         "count": len(hits),
+        "total": total,
         "places": hits,
         "distance_type": "straight_line",
         "used_radius_km": used_radius,
         "expanded_from_km": expanded_from,
         "inclusive_parks": inclusive_parks,
+        "inclusive_total": inclusive_total,
         "nearest_fallback": nearest_fallback,
         "note": note,
     }

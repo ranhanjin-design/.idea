@@ -32,7 +32,8 @@ TOOLS = [
             "name": "search_parks",
             "description": (
                 "Search LCSD pet gardens (dedicated dog/pet parks) and "
-                "Inclusive Parks for Pets by district."
+                "Inclusive Parks for Pets by district. "
+                "Returns up to limit rows plus total for the full match."
             ),
             "parameters": {
                 "type": "object",
@@ -73,7 +74,8 @@ TOOLS = [
                 "pet-friendly malls, veterinary clinics/hospitals, and groomers. "
                 "Data comes from the GoPaw directory (authorized student fetch), "
                 "not an official government list. Use for mall / clinic / groomer "
-                "requests; keep restaurants on search_restaurants and parks on search_parks."
+                "requests; keep restaurants on search_restaurants and parks on search_parks. "
+                "Returns up to limit rows plus total for the full match."
             ),
             "parameters": {
                 "type": "object",
@@ -106,6 +108,7 @@ TOOLS = [
             "name": "search_restaurants",
             "description": (
                 "Search FEHD dog-permitted food premises by district. "
+                "Returns up to limit rows plus total for the full district match. "
                 "Pass cuisine only when the user names a food type (点心/咖啡/菜系). "
                 "Cuisine matches are complementary OSM/human-review labels, not official FEHD cuisine. "
                 "If cuisine_confirmed is false, do not list unmatched venues as recommendations."

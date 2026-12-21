@@ -150,18 +150,20 @@ def explore_browse(
     district: str | None = None,
     limit: int = 24,
     offset: int = 0,
+    park_type: str | None = None,
 ) -> dict[str, Any]:
     category = (category or "").strip().lower()
     district_n = normalize_district(district) if district else None
     limit = max(1, min(int(limit), 48))
     offset = max(0, int(offset))
+    park_type_n = _normalize_park_type(park_type)
 
     conn = get_connection()
     try:
         if category == "restaurants":
             return _browse_restaurants(conn, district_n, limit, offset)
         if category == "parks":
-            return _browse_parks(conn, district_n, limit, offset)
+            return _browse_parks(conn, district_n, limit, offset, park_type_n)
         if category in {"malls", "vets", "groomers"}:
             return _browse_places(conn, category, district_n, limit, offset)
         return {
@@ -290,15 +292,26 @@ def _append_place_district(where: list[str], params: list[Any], district: str | 
     params.extend(["Mong Kok", "Yau Tsim Mong", *(markers * 3)])
 
 
+def _normalize_park_type(park_type: str | None) -> str | None:
+    raw = (park_type or "").strip().lower().replace(" ", "_").replace("-", "_")
+    if raw in {"pet_garden", "inclusive_park"}:
+        return raw
+    return None
+
+
 def _browse_parks(
     conn: sqlite3.Connection,
     district: str | None,
     limit: int,
     offset: int,
+    park_type: str | None = None,
 ) -> dict[str, Any]:
     where = ["1=1"]
     params: list[Any] = []
     _append_park_district(where, params, district)
+    if park_type:
+        where.append("park_type = ?")
+        params.append(park_type)
     where_sql = " AND ".join(where)
     try:
         total = _count(conn, f"SELECT COUNT(*) FROM parks WHERE {where_sql}", tuple(params))
@@ -448,6 +461,7 @@ def _query_category_rows(
     district_n: str | None,
     q: str | None,
     limit: int,
+    park_type: str | None = None,
 ) -> list[sqlite3.Row]:
     """Fetch raw rows for one category (or empty on missing table)."""
     like = f"%{q}%" if q else None
@@ -485,6 +499,9 @@ def _query_category_rows(
         where = ["1=1"]
         params = []
         _append_park_district(where, params, district_n)
+        if park_type:
+            where.append("park_type = ?")
+            params.append(park_type)
         if like:
             where.append(
                 "(name_en LIKE ? OR name_zh LIKE ? OR IFNULL(address,'') LIKE ? OR district LIKE ?)"
@@ -540,11 +557,13 @@ def explore_map_points(
     district: str | None = None,
     limit: int = 2500,
     q: str | None = None,
+    park_type: str | None = None,
 ) -> dict[str, Any]:
     """Compact lat/lng payload for the Explore map (supports category=all)."""
     category = (category or "all").strip().lower()
     district_n = normalize_district(district) if district else None
     q_n = (q or "").strip() or None
+    park_type_n = _normalize_park_type(park_type)
     limit = max(1, min(int(limit), 2500))
 
     cats = (
@@ -569,7 +588,14 @@ def explore_map_points(
     try:
         rows: list[sqlite3.Row] = []
         for cat in cats:
-            raw = _query_category_rows(conn, cat, district_n, q_n, per_cat)
+            raw = _query_category_rows(
+                conn,
+                cat,
+                district_n,
+                q_n,
+                per_cat,
+                park_type_n if cat == "parks" else None,
+            )
             if cat == "parks":
                 rows.extend(dict(r) for r in raw)
             else:

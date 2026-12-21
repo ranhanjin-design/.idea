@@ -77,6 +77,15 @@ CREATE TABLE IF NOT EXISTS places (
 CREATE INDEX IF NOT EXISTS idx_places_district ON places(district);
 CREATE INDEX IF NOT EXISTS idx_places_type ON places(place_type);
 
+CREATE TABLE IF NOT EXISTS location_aliases (
+    entity_type TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    alias TEXT NOT NULL,
+    identity_key TEXT NOT NULL,
+    source_url TEXT NOT NULL,
+    PRIMARY KEY (entity_type, source_id, alias)
+);
+
 CREATE TABLE IF NOT EXISTS venue_sources (
     entity_type     TEXT NOT NULL,
     entity_id       TEXT NOT NULL,

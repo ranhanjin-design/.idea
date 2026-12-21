@@ -15,8 +15,13 @@ from pydantic import BaseModel, Field
 from pawplan.agent.catalog import CatalogPosition
 from pawplan.agent.loop import run_agent
 from pawplan.database.db import db_stats, init_database
+from pawplan.database.locations import get_location, search_locations
+from pawplan.database.landmarks import distance_reference
+from pawplan.database.membership import mall_restaurants
 from pawplan.database import pet_health as pet_health_db
-from pawplan.tools.explore import explore_browse, explore_catalog, explore_map_points
+from pawplan.tools.directions import Directions, destination_for
+from pawplan.tools.nearby import find_nearby
+from pawplan.tools.explore import chat_places, explore_browse, explore_catalog, explore_map_points, focused_points
 from pawplan.tools.search_knowledge import search_knowledge
 from pawplan.tools.search_parks import search_parks
 from pawplan.tools.search_places import search_places
@@ -47,21 +52,33 @@ if _static_dir.is_dir():
     app.mount("/static", StaticFiles(directory=str(_static_dir)), name="static")
 
 
+class NearbyContext(BaseModel):
+    center_id: str = Field(min_length=1, max_length=200)
+    radius_km: float = Field(gt=0, le=100)
+    query: str = Field(default='', max_length=4000)
+
+
 class HistoryMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str = ""
     position: CatalogPosition | None = None
+    nearby: NearbyContext | None = None
 
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
     history: list[HistoryMessage] = Field(default_factory=list)
+    selected_place_id: str | None = Field(default=None, min_length=1, max_length=200)
 
 
 class ChatResponse(BaseModel):
     reply: str
     mode: str
     tool_trace: list
+    places: list[dict] = Field(default_factory=list)
+    directions: Directions | None = None
+    nearby: dict | None = None
+    selected_place_id: str | None = None
 
 
 class SearchRequest(BaseModel):
@@ -127,11 +144,21 @@ def health():
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(body: ChatRequest):
     history = [item.model_dump(exclude_none=True) for item in body.history]
-    result = run_agent(body.message.strip(), history=history)
+    selected_id = body.selected_place_id
+    if selected_id is not None:
+        selected = get_location(selected_id)
+        if selected is None:
+            raise HTTPException(404, 'selected_place_not_found')
+        selected_id = selected['place_id']
+    result = run_agent(body.message.strip(), history=history, selected_place_id=selected_id)
     return ChatResponse(
         reply=result["reply"],
         mode=result["mode"],
         tool_trace=result.get("tool_trace") or [],
+        places=chat_places(result),
+        directions=result.get("directions"),
+        nearby=result.get("nearby"),
+        selected_place_id=result.get("selected_place_id", selected_id),
     )
 
 
@@ -160,6 +187,72 @@ def search(body: SearchRequest):
     return search_restaurants(body.district, body.limit, cuisine=body.cuisine)
 
 
+@app.get("/api/locations")
+def api_locations(q: str = '', category: str | None = None, district: str | None = None,
+                  limit: int = 20, offset: int = 0, bbox: str | None = None,
+                  center_id: str | None = None, radius_km: float | None = None, semantic: bool = False):
+    if not 1 <= limit <= 800 or offset < 0:
+        raise HTTPException(422, 'limit must be 1..800 and offset non-negative')
+    bounds = None
+    if bbox:
+        import math
+        try:
+            bounds = tuple(float(v) for v in bbox.split(','))
+            if len(bounds) != 4 or not all(math.isfinite(v) for v in bounds):
+                raise ValueError
+            south, west, north, east = bounds
+            if not (-90 <= south <= north <= 90 and -180 <= west <= east <= 180):
+                raise ValueError
+        except ValueError:
+            raise HTTPException(422, 'bbox must be south,west,north,east')
+    options = {}
+    if center_id is not None:
+        center = get_location(center_id)
+        if not center:
+            raise HTTPException(404, 'place_not_found')
+        reference = distance_reference(center)
+        if reference is None:
+            raise HTTPException(422, 'missing_center_coordinates')
+        options.update(origin=(reference['latitude'], reference['longitude']), exclude_id=center['place_id'])
+        if radius_km is None:
+            radius_km = 3
+    result = search_locations(q, category, district, limit, offset, bounds,
+                              radius_km=radius_km, semantic=semantic, **options)
+    if result.get('error'):
+        raise HTTPException(422, result['error'])
+    return result
+
+
+@app.get("/api/locations/{place_id}/restaurants")
+def api_mall_restaurants(place_id: str):
+    result = mall_restaurants(place_id)
+    if result['status'] == 'invalid_mall':
+        raise HTTPException(404, 'mall_not_found')
+    return result
+
+
+@app.get("/api/locations/{place_id}")
+def api_location(place_id: str):
+    place = get_location(place_id)
+    if place is None:
+        raise HTTPException(404, 'place_not_found')
+    return place
+
+
+@app.get("/api/locations/{place_id}/nearby")
+def api_nearby(place_id: str, category: str | None = None, radius_km: float = 3,
+               limit: int = 8, q: str = '', district: str | None = None):
+    result = find_nearby(place_id, category, radius_km, limit, q, district)
+    if result.get('error'):
+        raise HTTPException(404 if result['error'] == 'place_not_found' else 422, result['error'])
+    return result
+
+
+@app.get("/api/locations/{place_id}/directions", response_model=Directions)
+def api_directions(place_id: str):
+    return destination_for(api_location(place_id))
+
+
 @app.get("/api/explore/catalog")
 def api_explore_catalog():
     return explore_catalog()
@@ -181,7 +274,19 @@ def api_explore_map(
     district: str | None = None,
     limit: int = 400,
     q: str | None = None,
+    ids: str | None = None,
+    center_id: str | None = None,
 ):
+    if center_id is not None and ids is None:
+        raise HTTPException(422, 'missing_place_ids')
+    if ids is not None:
+        requested = [pid.strip() for pid in ids.split(',')]
+        if len(requested) > 80 or any(not pid or len(pid) > 200 for pid in requested):
+            raise HTTPException(422, 'invalid_place_ids')
+        result = focused_points(requested, center_id)
+        if result.get('error'):
+            raise HTTPException(404 if result['error'] == 'place_not_found' else 422, result['error'])
+        return result
     return explore_map_points(category, district=district, limit=limit, q=q)
 
 

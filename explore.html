@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="/static/directions.css">
+    <script src="/static/directions.js" defer></script>
     <title>Map · PawPlan HK</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -74,12 +76,17 @@
             border: none !important;
         }
         .paw-marker {
+            position: relative;
             width: 34px; height: 34px; border-radius: 9999px;
             border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25);
             display: flex; align-items: center; justify-content: center;
             color: #fff;
         }
         .paw-marker svg { width: 16px; height: 16px; stroke-width: 2.2; }
+        .paw-marker.center-marker {
+            background:#9a3412; font-size:12px; font-weight:700;
+            box-shadow:0 0 0 4px #fb923c77,0 3px 7px #43140744;
+        }
         .paw-marker.selected {
             transform: scale(1.2);
             box-shadow: 0 0 0 3px rgba(249,115,22,.35), 0 4px 12px rgba(0,0,0,.3);
@@ -104,7 +111,7 @@
             background: #fff; border-radius: 1.1rem;
             box-shadow: 0 8px 28px rgba(0,0,0,.16);
             padding: 1rem 1.1rem; display: none;
-            max-width: 28rem; margin: 0 auto;
+            max-width: 28rem; margin: 0 auto; max-height: 42vh; overflow-y:auto;
         }
         #detail-card.show { display: block; animation: slideUp .25s ease; }
         @keyframes slideUp {
@@ -159,7 +166,8 @@
         <div class="px-4">
             <div id="count-badge" class="inline-flex items-center gap-1.5 bg-white/95 backdrop-blur rounded-full px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-md border border-gray-100">
                 <span>🐾</span>
-                <span id="count-text">加载中…</span>
+                <span id="count-text" role="status">加载中…</span>
+                <a href="/explore" class="hidden underline text-orange-700 shrink-0" id="exit-focus">查看全部</a>
             </div>
         </div>
     </div>
@@ -180,6 +188,7 @@
                     <span id="detail-dist" class="text-[11px] text-gray-400"></span>
                 </div>
                 <h3 id="detail-name" class="font-bold text-gray-900 text-base leading-snug"></h3>
+                <p id="detail-place-id" class="text-[11px] text-gray-400 mt-1 break-all select-text"></p>
                 <p id="detail-addr" class="text-sm text-gray-500 mt-1 line-clamp-2"></p>
                 <p id="detail-note" class="text-[11px] text-amber-600 mt-1 hidden"></p>
                 <div id="detail-sources" class="flex flex-wrap gap-x-3 gap-y-1 text-xs mt-2"></div>
@@ -190,7 +199,9 @@
             </button>
         </div>
         <div class="flex gap-2 mt-3">
-            <button type="button" id="detail-ask" class="flex-1 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold py-2.5">问 Agent</button>
+            <button type="button" id="detail-ask" class="flex-1 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold py-2.5">Ask PawPlan</button>
+            <button type="button" id="detail-nearby" class="rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 font-semibold text-sm px-2 py-2.5">找附近</button>
+            <button type="button" id="detail-route" class="flex-1 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 font-semibold text-sm py-2.5">Get Directions</button>
             <button type="button" id="detail-list" class="rounded-xl border border-gray-200 text-gray-600 text-sm font-semibold px-3 py-2.5">列表</button>
         </div>
     </div>
@@ -229,6 +240,8 @@ const state = {
     catalog: null,
     userMarker: null,
     debounce: null,
+    focused: false,
+    request: 0,
 };
 
 function apiBase() {
@@ -275,12 +288,21 @@ function iconPath(name) {
     };
     return paths[name] || paths['map-pin'];
 }
-function makeIcon(cat, selected) {
+function makeIcon(p, selected) {
+    const cat = catOf(p);
+    const number = p.rank;
+    const center = `<div class="paw-marker center-marker ${selected ? 'selected' : ''}">中心</div>`;
+    const meta = CAT_META[cat] || CAT_META.all;
+    const numbered = `<div class="paw-marker ${selected ? 'selected' : ''}" style="background:${meta.color};font-weight:800;font-size:15px">${number}</div>`;
+    const [x, y] = p.anchor || [17, 17];
+    const line = p.anchor ? `<svg style="position:absolute;overflow:visible;pointer-events:none" width="34" height="34">
+        <line x1="17" y1="17" x2="${x}" y2="${y}" stroke="#753d16" stroke-width="1.5"/>
+        <circle cx="${x}" cy="${y}" r="3" fill="#753d16"/></svg>` : '';
     return L.divIcon({
         className: 'paw-div-icon',
-        html: markerHtml(cat, selected),
+        html: line + (p.is_center ? center : number ? numbered : markerHtml(cat, selected)),
         iconSize: [34, 34],
-        iconAnchor: [17, 17],
+        iconAnchor: p.anchor || [17, 17],
         popupAnchor: [0, -18],
     });
 }
@@ -297,18 +319,44 @@ function initMap() {
     }).addTo(state.map);
     state.layer = L.layerGroup().addTo(state.map);
     state.map.on('click', () => closeDetail());
+    state.map.on('zoomend', separateMarkers);
     setTimeout(() => state.map.invalidateSize(), 100);
+}
+
+// The center stays fixed. Offset overlapping icons in pixels, with a line to their map point.
+function separateMarkers() {
+    if (!state.focused) return;
+    const occupied = [];
+    for (const p of state.points) {
+        const marker = state.markers[p.id];
+        if (!marker) continue;
+        const origin = state.map.latLngToContainerPoint(marker.getLatLng());
+        let dx = 0, dy = 0;
+        for (let i = 0; i < 160; i++) {
+            if (occupied.every(([x,y]) => Math.hypot(origin.x + dx - x, origin.y + dy - y) >= 40)) break;
+            const ring = Math.floor(i / 8) + 1;
+            const angle = (i % 8) * Math.PI / 4;
+            dx = Math.round(54 * ring * Math.cos(angle));
+            dy = Math.round(54 * ring * Math.sin(angle));
+        }
+        occupied.push([origin.x + dx, origin.y + dy]);
+        p.anchor = dx || dy ? [17 - dx, 17 - dy] : null;
+        marker.setIcon(makeIcon(p, state.selected === p.id));
+    }
 }
 
 function renderMarkers(points) {
     state.layer.clearLayers();
     state.markers = {};
+    points = points.map((p, i) => ({...p, id: p.place_id, rank: state.focused && !p.is_center ? (p.nearby_rank || i + 1) : null}));
     state.points = points;
     const bounds = [];
     points.forEach(p => {
         const cat = catOf(p);
-        const m = L.marker([p.latitude, p.longitude], {
-            icon: makeIcon(cat, false),
+        if (p.map_latitude == null || p.map_longitude == null) return;
+        const m = L.marker([p.map_latitude, p.map_longitude], {
+            icon: makeIcon(p, false),
+            title: displayName(p),
             riseOnHover: true,
         });
         m.on('click', (e) => {
@@ -317,13 +365,16 @@ function renderMarkers(points) {
         });
         m.addTo(state.layer);
         state.markers[p.id] = m;
-        bounds.push([p.latitude, p.longitude]);
+        bounds.push([p.map_latitude, p.map_longitude]);
     });
     if (bounds.length === 1) {
-        state.map.setView(bounds[0], 15);
+        state.map.setView(bounds[0], state.focused ? 17 : 15);
     } else if (bounds.length > 1) {
-        state.map.fitBounds(bounds, { padding: [80, 80], maxZoom: 14 });
+        state.map.fitBounds(bounds, state.focused
+            ? {paddingTopLeft: [75, 212], paddingBottomRight: [75, 113], maxZoom: 17, animate: false}
+            : {padding: [80, 80], maxZoom: 14});
     }
+    separateMarkers();
     document.getElementById('count-text').textContent =
         `${points.length.toLocaleString()} 个宠物友好地点`;
     renderList(points);
@@ -335,16 +386,28 @@ function selectPlace(id) {
     // reset previous marker
     if (state.selected && state.markers[state.selected]) {
         const prev = state.points.find(x => x.id === state.selected);
-        state.markers[state.selected].setIcon(makeIcon(catOf(prev || {}), false));
+        state.markers[state.selected].setIcon(makeIcon(prev, false));
     }
     state.selected = id;
     const m = state.markers[id];
     if (m) {
-        m.setIcon(makeIcon(catOf(p), true));
+        m.setIcon(makeIcon(p, true));
         state.map.setView(m.getLatLng(), Math.max(state.map.getZoom(), 14), { animate: true });
     }
     showDetail(p);
+    if (m && state.focused) {
+        const card = document.getElementById('detail-card');
+        const shift = Math.max(0, (card.offsetHeight - 150) / 2);
+        state.map.panBy([0, shift], {animate: false});
+    }
     highlightList(id);
+}
+
+function nearbyLabel(p) {
+    if (p.is_center) return '搜索中心 · ';
+    if (p.distance_km == null) return '';
+    if (p.distance_km === 0) return '参考点重合 · ';
+    return `直线约 ${p.distance_km.toFixed(2)} 公里 · `;
 }
 
 function showDetail(p) {
@@ -353,12 +416,13 @@ function showDetail(p) {
     document.getElementById('detail-cat').textContent = meta.label;
     document.getElementById('detail-cat').style.background = meta.bg;
     document.getElementById('detail-cat').style.color = meta.color;
-    document.getElementById('detail-dist').textContent = p.district || '';
+    document.getElementById('detail-dist').textContent = nearbyLabel(p) + (p.district || '');
     document.getElementById('detail-name').textContent = displayName(p);
     document.getElementById('detail-addr').textContent = p.address || '';
+    document.getElementById('detail-place-id').textContent = `地点 ID：${p.place_id}`;
     const note = document.getElementById('detail-note');
-    if (p.precision === 'district_centroid') {
-        note.textContent = '位置为分区中心近似坐标';
+    if (p.precision !== 'stored_location') {
+        note.textContent = precisionNote(p);
         note.classList.remove('hidden');
     } else {
         note.classList.add('hidden');
@@ -378,6 +442,11 @@ function showDetail(p) {
             sources.appendChild(link);
         } catch (_) { /* Missing or unsupported source URL. */ }
     }
+    if (p.coordinate_source) addSource(p.coordinate_source, p.precision === 'building' ? '建筑坐标来源' : '场地坐标来源');
+    if (p.precision === 'missing' && p.address) {
+        const query = new URLSearchParams({api: '1', query: p.address});
+        addSource('https://www.google.com/maps/search/?' + query, '用地址在 Google 地图搜索');
+    }
     addSource(p.source_url, p.evidence_tier === 1 || cat === 'parks' ? '政府来源' : p.evidence_tier === 2 ? '场地官网' : '资料来源');
     if (p.source_detail_url && p.source_detail_url !== p.source_url) {
         addSource(p.source_detail_url, '场地详情');
@@ -385,9 +454,13 @@ function showDetail(p) {
     document.getElementById('detail-source-note').textContent = p.source_note || '';
     document.getElementById('detail-card').classList.add('show');
     document.getElementById('sheet').classList.remove('open');
+    document.getElementById('detail-nearby').onclick = () => {
+        location.href = '/?' + new URLSearchParams({place_id: p.place_id, nearby:'1'});
+    };
+    document.getElementById('detail-route').onclick = () => window.PawDirections.open(p.place_id);
     document.getElementById('detail-ask').onclick = () => {
-        const q = `Tell me about ${p.name_zh || p.name_en || ''} in ${p.district || ''} — can I bring my dog?`;
-        location.href = `/?q=${encodeURIComponent(q)}`;
+        const params = new URLSearchParams({place_id: p.place_id});
+        location.href = `/?${params}`;
     };
     lucide.createIcons();
 }
@@ -396,13 +469,19 @@ function closeDetail() {
     document.getElementById('detail-card').classList.remove('show');
     if (state.selected && state.markers[state.selected]) {
         const prev = state.points.find(x => x.id === state.selected);
-        if (prev) state.markers[state.selected].setIcon(makeIcon(catOf(prev), false));
+        if (prev) state.markers[state.selected].setIcon(makeIcon(prev, false));
     }
     state.selected = null;
     document.querySelectorAll('.list-item').forEach(el => el.classList.remove('active'));
 }
 
 /* ---------- list ---------- */
+function precisionNote(p) {
+    if (p.precision === 'building') return '建筑位置 · ' + p.building + '，请按楼层及铺号查找';
+    if (p.precision === 'district_centroid') return '分区中心估算，无法精确定位';
+    return p.precision === 'missing' ? '暂无可靠坐标，仅展示地址' : '';
+}
+
 function renderList(points) {
     const list = document.getElementById('list');
     document.getElementById('sheet-sub').textContent =
@@ -420,9 +499,9 @@ function renderList(points) {
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${iconPath(meta.icon)}</svg>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <div class="font-semibold text-sm text-gray-900 truncate">${esc(displayName(p))}</div>
+                    <div class="font-semibold text-sm text-gray-900 truncate">${p.is_center ? '中心 · ' : p.rank ? p.rank + '. ' : ''}${esc(displayName(p))}</div>
                     <div class="text-xs text-gray-400 truncate mt-0.5">${esc(p.address || p.district || '')}</div>
-                    <div class="text-[10px] mt-1" style="color:${meta.color}">${esc(meta.label)} · ${esc(p.district || '')}</div>
+                    <div class="text-[10px] mt-1" style="color:${meta.color}">${nearbyLabel(p)}${esc(meta.label)} · ${esc(p.district || '')} ${esc(precisionNote(p))}</div>
                 </div>
             </div>
         </div>`;
@@ -492,30 +571,47 @@ async function loadCatalog() {
     renderDistChips();
 }
 
-async function loadMap() {
-    document.getElementById('count-text').textContent = '加载中…';
+async function loadMap(ids = null, centerId = null) {
+    const request = ++state.request;
+    const badge = document.getElementById('count-text');
+    badge.textContent = '加载中…';
     closeDetail();
-    const params = new URLSearchParams({
-        category: state.category,
-        limit: state.category === 'all' ? '500' : '400',
-    });
-    if (state.district) params.set('district', state.district);
-    if (state.q) params.set('q', state.q);
-    const res = await fetch(`${apiBase()}/api/explore/map?${params}`);
-    if (!res.ok) {
-        document.getElementById('count-text').textContent = '加载失败';
-        return;
+    state.focused = ids !== null;
+    document.getElementById('exit-focus').classList.toggle('hidden', !state.focused);
+    document.getElementById('sheet').classList.remove('open');
+    const params = new URLSearchParams();
+    if (state.focused) {
+        params.set('ids', ids);
+        if (centerId) params.set('center_id', centerId);
+    } else {
+        params.set('category', state.category);
+        if (state.district) params.set('district', state.district);
+        if (state.q) params.set('q', state.q);
     }
-    const data = await res.json();
-    renderMarkers(data.points || []);
-    // keep URL in sync
-    const u = new URL(location.href);
-    u.searchParams.set('category', state.category);
-    if (state.district) u.searchParams.set('district', state.district);
-    else u.searchParams.delete('district');
-    if (state.q) u.searchParams.set('q', state.q);
-    else u.searchParams.delete('q');
-    history.replaceState(null, '', u);
+    history.replaceState(null, '', '/explore?' + params);
+    if (!state.focused) params.set('limit', state.category === 'all' ? '500' : '400');
+    try {
+        const res = await fetch(`${apiBase()}/api/explore/map?${params}`);
+        if (!res.ok) throw new Error('map');
+        const data = await res.json();
+        if (request !== state.request) return;
+        const points = data.points || [];
+        renderMarkers(points);
+        if (!state.focused) return;
+        const markers = Object.keys(state.markers).length;
+        const missing = data.unresolved_ids?.length || 0;
+        const center = points.find(p => p.is_center);
+        badge.textContent = (center ? `中心 · ${center.name_zh || center.name_en} ｜ 附近 ${markers-1} 个`
+            : `推荐 ${points.length} · 已标记 ${markers}`)
+            + (points.some(p => p.precision === 'building') ? ' · 含建筑位置' : '')
+            + (missing ? ` · ${missing} 个地点已失效` : '');
+        if (points.length === 1) selectPlace(points[0].place_id);
+        else if (points.length && !markers) document.getElementById('sheet').classList.add('open');
+    } catch (_) {
+        if (request !== state.request) return;
+        renderMarkers([]);
+        badge.textContent = '地点加载失败，请重试';
+    }
 }
 
 /* ---------- controls ---------- */
@@ -586,7 +682,7 @@ searchClear.onclick = () => {
     } catch {
         document.getElementById('count-text').textContent = 'API 未连接';
     }
-    await loadMap();
+    await loadMap(params.get('ids'), params.get('center_id'));
     lucide.createIcons();
 })();
 </script>

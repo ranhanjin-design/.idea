@@ -133,3 +133,28 @@ TOOLS = [
         },
     },
 ]
+
+# Shared registry tools: IDs in these results are identical to Map place_id.
+TOOLS.extend([
+    {"type": "function", "function": {
+        "name": "find_nearby",
+        "description": "Search by straight-line distance from a known place ID. Report building estimates and inclusive park alternatives explicitly.",
+        "parameters": {"type": "object", "properties": {
+            "center_id": {"type": "string"},
+            "category": {"type": "string", "enum": ["parks", "restaurants", "vets", "groomers", "malls"]},
+            "radius_km": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
+            "query": {"type": "string", "description": "Requested service, park type and facilities, without the origin."},
+            "district": {"type": "string"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 20}
+        }, "required": ["center_id", "category"], "additionalProperties": False}}},
+
+    {"type": "function", "function": {
+        "name": "get_place", "description": "Retrieve one selected venue by the shared place_id. No inferred mall/restaurant relationships.",
+        "parameters": {"type": "object", "properties": {"place_id": {"type": "string"}}, "required": ["place_id"], "additionalProperties": False}}},
+    {"type": "function", "function": {
+        "name": "mall_restaurants", "description": "Only verified dog-permitted branches inside this mall. Empty means insufficient evidence.",
+        "parameters": {"type": "object", "properties": {"mall_id": {"type": "string"}}, "required": ["mall_id"], "additionalProperties": False}}},
+    {"type": "function", "function": {
+        "name": "find_places", "description": "Search by name, address or activity. For proximity supply center_id and radius_km; no approximate coordinates. Same-name branches remain separate candidates. Empty results mean insufficient data.",
+        "parameters": {"type": "object", "properties": {"query": {"type": "string"}, "center_id": {"type": "string"}, "radius_km": {"type": "number", "exclusiveMinimum": 0, "maximum": 100}, "category": {"type": "string"}, "district": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}}, "required": ["query"], "additionalProperties": False}}}
+])

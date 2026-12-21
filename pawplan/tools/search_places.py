@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from pawplan.database.db import get_connection
+from pawplan.database.locations import all_locations, category_name
 from pawplan.normalize import normalize_district
-from pawplan.sources import apply_source_metadata, place_source_order
+from pawplan.sources import place_source_order
 
 # User-facing groups → stored place_type values
 PLACE_TYPE_GROUPS: dict[str, tuple[str, ...]] = {
@@ -74,49 +74,16 @@ def search_places(
     district_norm = normalize_district(district) or district
     type_group = normalize_place_type(place_type)
 
-    clauses = ["district = :district"]
-    params: dict = {"district": district_norm, "limit": limit}
-    if type_group:
-        types = PLACE_TYPE_GROUPS.get(type_group, (type_group,))
-        placeholders = ", ".join(f":t{i}" for i in range(len(types)))
-        clauses.append(f"place_type IN ({placeholders})")
-        for i, t in enumerate(types):
-            params[f"t{i}"] = t
-
-    sql = f"""
-    SELECT place_id, place_type, name_en, name_zh, district, address,
-           phone, website, latitude, longitude, opening_hours_json,
-           amenities_json, pet_policy_json, source_url, source_name,
-           last_verified_at
-    FROM places
-    WHERE {' AND '.join(clauses)}
-    ORDER BY
-      CASE source_name
-        WHEN 'mall_official' THEN 0
-        WHEN 'dogdoghk' THEN 1
-        WHEN 'petcircle' THEN 1
-        ELSE 2
-      END,
-      CASE place_type
-        WHEN 'mall' THEN 0
-        WHEN 'vet' THEN 1
-        WHEN 'emergency' THEN 2
-        WHEN 'dental' THEN 3
-        WHEN 'groomer' THEN 4
-        ELSE 9
-      END,
-      name_en ASC
-    """
-
-    conn = get_connection()
-    try:
-        rows = conn.execute(sql, params).fetchall()
-        rows = apply_source_metadata(conn, "place", rows)
-    finally:
-        conn.close()
-
-    places = sorted((r for r in rows if r.get("source_status") != "unverified"), key=place_source_order)[:limit]
-
+    if type_group in PLACE_TYPE_GROUPS:
+        types = PLACE_TYPE_GROUPS[type_group]
+        candidates = all_locations(category_name(types[0]), district_norm)
+        places = [r for r in candidates if any(t in types for t in r.get('place_types', [r['place_type']]))]
+    elif type_group:
+        places = []
+    else:
+        places = [r for r in all_locations(district=district_norm) if r['entity_type'] == 'place']
+    places.sort(key=lambda r: (place_source_order(r), r['place_id']))
+    places = places[:limit]
     sources = {p.get("source_name") for p in places}
     if type_group in {"vet", "clinic"}:
         source_note = (

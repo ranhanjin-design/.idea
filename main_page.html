@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="/static/directions.css">
+    <script src="/static/directions.js" defer></script>
     <title>PawPlan HK</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -147,6 +149,23 @@
             background-repeat: repeat;
             background-size: 80px 80px;
         }
+        #place-prompts > *, .map-link {
+            display:inline-block; padding:.48rem .78rem; border-radius:1.2rem; font-size:.8rem;
+            background:#fff7ed; color:#9a3412; border:1px solid #fed7aa; font-weight:600;
+        }
+        #place-prompts > *:hover, .map-link:hover {background:#ffedd5}
+        .map-link.all {background:#c2410c; color:white; border-color:#c2410c}
+        .place-cards {width:100%; margin-top:.65rem; display:grid; gap:.55rem; overflow-wrap:anywhere}
+        .place-cards article {background:white; border:1px solid #fed7aa; border-radius:1rem; padding:.85rem}
+        .place-cards small {display:block; color:#7c5540; margin:.3rem 0; line-height:1.45}
+        .place-cards .map-link {margin-top:.35rem}
+        .nearby-summary {background:#fff7ed; border-radius:.85rem; padding:.8rem; font-size:.86rem}
+        .nearby-summary strong {color:#9a3412}
+        #nearby-controls {padding:0 0 .6rem; font-size:.82rem}
+        #nearby-controls select {padding:.5rem; background:white; border:1px solid #fed7aa; border-radius:.8rem}
+        #nearby-controls > div {display:flex; flex-wrap:wrap; align-items:center; gap:.4rem}
+        #nearby-controls button {padding:.5rem .9rem; border-radius:.8rem; color:white; background:#c2410c}
+        .place-cards .nearby-title {color:#166534; font-weight:600}
     </style>
 </head>
 <body class="h-full w-full overflow-hidden bg-soft-bg text-soft-text font-sans antialiased select-none">
@@ -276,6 +295,11 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-paw-mint animate-pulse"></span>
                         PawPlan Agent
                     </span>
+                    <div id="place-context" class="hidden text-xs mt-1 max-w-xs">
+                        <span id="place-context-label" class="break-all"></span>
+                        <a id="context-map" class="underline ml-1 text-brand-600">Show on Map</a>
+                        <button type="button" onclick="clearSelectedPlace()" class="underline ml-2">取消地点选择</button>
+                    </div>
                 </div>
             </div>
 
@@ -319,6 +343,28 @@
         <div class="relative z-10 p-3 md:p-4 bg-white/80 backdrop-blur-md border-t border-soft-border">
             <div class="max-w-4xl mx-auto relative">
 
+                <div id="place-prompts" class="hidden mb-2 overflow-x-auto whitespace-nowrap py-1">
+                    <button type="button" id="nearby-toggle" aria-expanded="false" aria-controls="nearby-controls" onclick="toggleNearby()">找附近设施</button>
+                    <button type="button" onclick="askHere('怎么去这里？')">怎么去？</button>
+                    <button type="button" onclick="askHere('这里允许大型犬进入吗？')">大型犬能进吗？</button>
+                    <button type="button" onclick="askHere('这里有什么宠物准入规则？')">宠物规则</button>
+                    <button type="button" onclick="askHere('这里的营业时间是什么？')">营业时间</button>
+                    <a href="/explore">换个地点</a>
+                </div>
+                <div id="nearby-controls" class="hidden">
+                    <div>
+                        <select id="nearby-category" aria-label="附近设施类别">
+                            <option>狗公园</option><option>宠物共享公园</option>
+                            <option>宠物友善餐厅</option><option>兽医诊所</option>
+                            <option>宠物美容店</option><option>宠物友善设施</option>
+                        </select>
+                        <select id="nearby-radius" aria-label="直线搜索半径">
+                            <option value="1">1 公里</option><option value="3" selected>3 公里</option>
+                            <option value="5">5 公里</option>
+                        </select>
+                        <button type="button" onclick="searchNearby()">搜索</button>
+                    </div>
+                </div>
                 <!-- 输入框容器 -->
                 <div class="bg-white border border-orange-200 rounded-3xl p-2 md:p-3 shadow-lg shadow-orange-100/50 focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-200 transition-all">
 
@@ -378,11 +424,75 @@
         chats: []          // 空数组，不生成默认对话
     };
 
+    // A map round trip stays in the same tab. Never send the transcript in the URL.
+    const chatKey = 'pawplan.chat.v2';
+    function restoreChats() {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(chatKey));
+            if (Array.isArray(saved?.chats)) chatState = saved;
+        } catch (_) { /* Private browsing can disable storage. */ }
+    }
+    window.addEventListener('pagehide', () => {
+        try {
+            sessionStorage.setItem(chatKey, JSON.stringify(chatState));
+        } catch (_) {
+            try { sessionStorage.removeItem(chatKey); } catch (_) {}
+        }
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+            restoreChats();
+            renderSidebarHistory();
+            renderActiveChatMessages();
+            setSendLoading(false);
+        }
+    });
+
+    function askHere(text) {
+        if (document.getElementById('send-btn').disabled) return;
+        document.getElementById('user-input').value = text;
+        return sendMessage();
+    }
+
+    function toggleNearby(force) {
+        const button = document.getElementById('nearby-toggle');
+        const open = force ?? (button.getAttribute('aria-expanded') !== 'true');
+        document.getElementById('nearby-controls').classList.toggle('hidden', !open);
+        button.setAttribute('aria-expanded', String(open));
+    }
+
+    function searchNearby() {
+        const type = document.getElementById('nearby-category').value;
+        const radius = document.getElementById('nearby-radius').value;
+        return askHere(`附近${radius}公里内有哪些${type}？`);
+    }
+
+    function renderPlaceContext() {
+        const chat = chatState.chats.find(c => c.id === chatState.activeChatId);
+        const place = chat?.selectedPlace;
+        document.getElementById('place-prompts').classList.toggle('hidden', !place);
+        if (place) document.getElementById('context-map').href = mapUrl([place]);
+        else toggleNearby(false);
+        document.getElementById('place-context').classList.toggle('hidden', !place);
+        document.getElementById('place-context-label').textContent = place
+            ? `当前地点：${place.name_zh || place.name_en || '待核实地点'} · ID：${place.place_id}` : '';
+    }
+
+    function clearSelectedPlace() {
+        const chat = chatState.chats.find(c => c.id === chatState.activeChatId);
+        if (chat) chat.selectedPlace = null;
+        const url = new URL(location.href);
+        url.searchParams.delete('place_id');
+        history.replaceState(null, '', url);
+        renderPlaceContext();
+    }
+
+    restoreChats();
     // 2. 初始化
     window.addEventListener('DOMContentLoaded', () => {
         renderSidebarHistory();
-        renderActiveChatMessages();   // 此时会显示空状态
-        lucide.createIcons();
+        renderActiveChatMessages();
+        return enterFromMap();
     });
 
     // 3. 渲染侧边栏历史（按时间排序，最新的在上面；今天/过去7天分类）
@@ -448,6 +558,7 @@
 
     // 4. 渲染消息（当没有活跃对话时，显示空状态）
     function renderActiveChatMessages() {
+        renderPlaceContext();
         const container = document.getElementById('messages-container');
         const titleEl = document.getElementById('current-chat-title');
 
@@ -473,14 +584,46 @@
         container.innerHTML = '';
 
         currentChat.messages.forEach(msg => {
-            appendMessageToDOM(msg.sender, msg.text, msg.timestamp, false);
+            appendMessageToDOM(msg.sender, msg.text, msg.timestamp, false, msg.places, msg.directions, msg.nearby);
         });
 
         scrollToBottom();
     }
 
     // 5. 追加消息气泡 (配色调整)
-    function appendMessageToDOM(sender, text, timestamp = '刚刚', animate = true) {
+    function mapUrl(places, centerId = null) {
+        const params = new URLSearchParams({ids: places.map(p => p.place_id).join(',')});
+        if (centerId) params.set('center_id', centerId);
+        return '/explore?' + params;
+    }
+
+    function cardsHtml(places, nearby = null) {
+        if (!places?.length) return '';
+        const nearbyHeader = nearby ? `<div class="nearby-summary">
+            <strong>${escapeHtml(nearby.center_name)} · 直线 ${Number(nearby.radius_km)} 公里内</strong>
+            <small>共 ${Number(nearby.total_count)} 个匹配，展示 ${places.length} 个。${nearby.center_building ? '以' + escapeHtml(nearby.center_building) + '的建筑坐标估算。' : ''}步行或驾车距离可能不同。</small>
+            ${nearby.alternative ? '<small>未找到已核实的专用狗公园。以下为宠物共享公园，请牵绳并遵守指定范围。</small>' : ''}
+            <a class="map-link all" href="${mapUrl(places, nearby.center_id)}">Show Nearby on Map · ${places.length}</a>
+        </div>` : '';
+        const all = !nearby && places.length > 1
+            ? `<div><a class="map-link all" href="${mapUrl(places)}">Show All on Map · ${places.length}</a></div>` : '';
+        const cards = places.map((p, i) => {
+            const label = p.precision === 'building' ? '建筑定位 · ' + p.building
+                : p.precision === 'stored_location' ? '地点坐标' : '暂无可靠坐标，地图仅展示地址';
+            return `<article>
+                <strong>${i+1}. ${escapeHtml(p.name_zh || p.name_en || p.place_id)}</strong>
+                <small class="${nearby ? 'nearby-title' : ''}">${escapeHtml(p.reason)}</small>
+                ${p.facility_summary ? `<div class="text-sm">设施与服务 · ${escapeHtml(p.facility_summary)}</div>` : ''}
+                <div class="text-sm">${escapeHtml(p.address || '地址暂缺')}</div>
+                <small>${escapeHtml(label)} · ID ${escapeHtml(p.place_id)}</small>
+                <a class="map-link" href="${mapUrl([p])}">Show on Map</a>
+                <button type="button" class="map-link" data-directions-id="${encodeURIComponent(p.place_id)}">Get Directions</button>
+            </article>`;
+        });
+        return `<section class="place-cards" aria-label="本次地点">${nearbyHeader}${all}${cards.join('')}</section>`;
+    }
+
+    function appendMessageToDOM(sender, text, timestamp = '刚刚', animate = true, places = [], directions = null, nearby = null) {
         const container = document.getElementById('messages-container');
         // 清除空状态
         if (container.children.length === 1 && container.children[0].querySelector('.lucide-cat')) {
@@ -507,18 +650,29 @@
                     <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-paw-pink to-brand-300 flex items-center justify-center text-white flex-shrink-0 shadow-md shadow-orange-200">
                         <i data-lucide="cat" class="w-4 h-4"></i>
                     </div>
-                    <div class="flex flex-col items-start max-w-[85%] sm:max-w-[75%]">
-                        <div class="bg-white/90 border border-orange-200 text-soft-text rounded-2xl rounded-tl-sm px-4 py-3 shadow-lg text-sm md:text-base leading-relaxed break-words">
-                            ${formatMarkdownText(text)}
+                    <div class="flex flex-col items-start min-w-0 max-w-[85%] sm:max-w-[75%]">
+                        <div class="ai-content max-w-full bg-white/90 border border-orange-200 text-soft-text rounded-2xl rounded-tl-sm px-4 py-3 shadow-lg text-sm md:text-base leading-relaxed break-words">
+                            ${nearby && places.length
+                                ? `<details><summary class="cursor-pointer text-sm text-orange-800">查看完整回答与资料来源</summary>${formatMarkdownText(text)}</details>`
+                                : formatMarkdownText(text)}
+                            ${cardsHtml(places, nearby)}
                         </div>
                         <span class="text-[10px] text-orange-400 mt-1 ml-1">${timestamp}</span>
                     </div>
                 `;
         }
 
+        if (!isUser && directions) {
+            msgDiv.querySelector('.ai-content').appendChild(window.PawDirections.panel(directions));
+        }
         container.appendChild(msgDiv);
         lucide.createIcons();
-        scrollToBottom();
+        if (animate && places.length) {
+            const section = msgDiv.querySelector('.place-cards');
+            section?.scrollIntoView({block: 'start'});
+        } else {
+            scrollToBottom();
+        }
     }
 
     function chatEndpoints() {
@@ -535,7 +689,7 @@
         btn.disabled = loading;
     }
 
-    function pushAssistantReply(currentChat, aiReply, position) {
+    function pushAssistantReply(currentChat, aiReply, position, places = [], directions = null, nearby = null) {
         const aiTimestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         const chatNow = chatState.chats.find(c => c.id === chatState.activeChatId);
         const target = chatNow && chatNow.id === currentChat.id ? chatNow : currentChat;
@@ -543,11 +697,14 @@
             id: 'm_ai_' + Date.now(),
             sender: 'ai',
             text: aiReply,
+            places,
+            directions,
+            nearby,
             position,
             timestamp: aiTimestamp
         });
         if (chatNow && chatNow.id === currentChat.id) {
-            appendMessageToDOM('ai', aiReply, aiTimestamp, true);
+            appendMessageToDOM('ai', aiReply, aiTimestamp, true, places, directions, nearby);
             renderSidebarHistory();
         }
     }
@@ -571,6 +728,7 @@
             .map((m) => ({
                 role: m.sender === 'user' ? 'user' : 'assistant',
                 position: m.position,
+                nearby: m.nearby && {center_id: m.nearby.center_id, radius_km: m.nearby.radius_km, query: m.nearby.query},
                 content: m.sender === 'ai' ? stripLocalDemoFootnote(m.text) : String(m.text || ''),
             }))
             .filter((m) => m.content && String(m.content).trim());
@@ -580,7 +738,7 @@
     async function sendMessage() {
         const input = document.getElementById('user-input');
         const text = input.value.trim();
-        if (!text) return;
+        if (!text || document.getElementById('send-btn').disabled) return;
 
         if (!chatState.activeChatId || chatState.chats.length === 0) {
             createNewChat(true);
@@ -603,6 +761,7 @@
         renderSidebarHistory();
 
         const history = buildChatHistory(currentChat);
+        const selectedPlaceId = currentChat.selectedPlace?.place_id || null;
 
         setSendLoading(true);
         try {
@@ -613,8 +772,13 @@
                     const res = await fetch(url, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ message: text, history })
+                        body: JSON.stringify({ message: text, history, selected_place_id: selectedPlaceId })
                     });
+                    if (res.status === 404 && currentChat.selectedPlace) {
+                        const error = new Error('所选地点已不存在或不可用，请取消地点选择或返回地图重新选择。');
+                        error.placeContext = true;
+                        throw error;
+                    }
                     if (!res.ok) {
                         lastError = new Error(`HTTP ${res.status}`);
                         continue;
@@ -622,21 +786,37 @@
                     data = await res.json();
                     break;
                 } catch (err) {
+                    if (err.placeContext) throw err;
                     lastError = err;
                 }
             }
             if (!data) {
                 throw lastError || new Error('backend unreachable');
             }
+            if ((currentChat.selectedPlace?.place_id || null) === selectedPlaceId) {
+                if (data.selected_place_id) {
+                    const p = data.places?.find(p => p.place_id === data.selected_place_id);
+                    if (data.nearby?.center_id === data.selected_place_id) {
+                        currentChat.selectedPlace = {place_id: data.selected_place_id, name_zh: data.nearby.center_name};
+                    } else if (p) currentChat.selectedPlace = {place_id: p.place_id, name_zh: p.name_zh, name_en: p.name_en};
+                } else if (data.selected_place_id === null) {
+                    currentChat.selectedPlace = null;
+                }
+            }
+            renderPlaceContext();
             let aiReply = data.reply || '（空回复）';
             if (data.mode === 'dev') {
                 aiReply += '\n\n（当前为本地演示模式：配置 DEEPSEEK_API_KEY 后启用完整 Agent）';
             }
-            pushAssistantReply(currentChat, aiReply, data.tool_trace?.at(-1)?.position);
+            // Keep each message's own list, excluding the question's anchor (e.g. a mall).
+            const cards = (data.places || []).filter(p => p.place_id !== data.selected_place_id)
+                .map(({place_id, name_zh, name_en, reason, address, precision, building, facility_summary}) =>
+                    ({place_id, name_zh, name_en, reason, address, precision, building, facility_summary}));
+            pushAssistantReply(currentChat, aiReply, data.tool_trace?.at(-1)?.position, cards, data.directions, data.nearby);
         } catch (err) {
             pushAssistantReply(
                 currentChat,
-                '无法连接 PawPlan 后端。请在项目目录运行：\n'
+                err.placeContext ? err.message : '无法连接 PawPlan 后端。请在项目目录运行：\n'
                 + 'python -m pawplan.api.main\n'
                 + '然后用浏览器打开 http://127.0.0.1:8000 （不要直接双击 HTML 文件）'
             );
@@ -665,6 +845,7 @@
             id: newId,
             title: 'New Chat ' + (chatState.chats.length + 1),
             category: 'today',
+            selectedPlace: null,
             messages: []       // 没有初始消息
         };
         chatState.chats.unshift(newChat);
@@ -772,11 +953,38 @@
         return escaped.replace(/\n/g, "<br>");
     }
 
-    // 初始化时，如果无对话，显示空状态；但侧边栏无内容
-    // 同时确保lucide图标渲染
-    window.addEventListener('load', () => {
+    // A URL selection applies only once to the active conversation.
+    async function enterFromMap() {
         lucide.createIcons();
         const params = new URLSearchParams(window.location.search);
+        const placeId = (params.get('place_id') || '').trim();
+        if (placeId) {
+            if (!chatState.activeChatId) createNewChat(true);
+            renderSidebarHistory();
+            document.getElementById('user-input').focus();
+            const chat = chatState.chats.find(c => c.id === chatState.activeChatId);
+            const pending = {place_id: placeId};
+            chat.selectedPlace = pending;
+            if (params.get('nearby') === '1') toggleNearby(true);
+            const clean = new URL(location.href);
+            clean.searchParams.delete('place_id');
+            clean.searchParams.delete('nearby');
+            clean.searchParams.delete('q');
+            history.replaceState(null, '', clean);
+            renderActiveChatMessages();
+            try {
+                const res = await fetch(`${chatEndpoints()[0].replace(/\/api\/chat$/, '')}/api/locations/${encodeURIComponent(placeId)}`);
+                if (!res.ok) throw new Error('地点资料不可用，请重新选择');
+                const place = await res.json();
+                if (chat.selectedPlace === pending) {
+                    chat.selectedPlace = {place_id: place.place_id, name_en: place.name_en, name_zh: place.name_zh};
+                }
+            } catch (_) {
+                // Keep the unresolved ID so sending cannot silently fall back to name matching.
+                pending.name_zh = '地点资料不可用，请重新选择';
+            }
+            renderPlaceContext();
+        }
         const q = (params.get('q') || '').trim();
         if (q) {
             const input = document.getElementById('user-input');
@@ -786,7 +994,7 @@
                 input.focus();
             }
         }
-    });
+    }
 </script>
 </body>
 </html>

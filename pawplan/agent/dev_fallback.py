@@ -13,7 +13,7 @@ from pawplan.agent.intent import (
 )
 from pawplan.normalize import cuisine_label_zh, detect_cuisine_in_text, detect_district_in_text
 from pawplan.tools.search_knowledge import search_knowledge
-from pawplan.agent.catalog import navigation, page, summary
+from pawplan.agent.catalog import navigation, page, requested_count, summary
 from pawplan.tools.search_places import search_places
 
 _FOLLOWUP_TOKENS = {
@@ -198,17 +198,9 @@ def _answer_parks(user_question: str, district: str) -> tuple[str, list[dict]]:
         args["park_type"] = park_type
     result, event = page("search_parks", args, question=user_question)
     trace = [event]
-    if result["count"] == 0 and park_type:
-        relaxed, event = page("search_parks", {"district": district, "require_dog_latrine": require_latrine})
-        trace.append({**event, "note": "relaxed_park_type"})
-        if relaxed["count"] == 0:
-            return (f"数据库中暂无「{district}」的宠物公园/共享公园记录。", trace)
-        result = relaxed
-        header = "未找到指定类型的完全匹配，放宽类型后" + summary(result)
-    elif result["count"] == 0:
-        return (f"数据库中暂无「{district}」的宠物公园/共享公园记录。", trace)
-    else:
-        header = summary(result)
+    if result["count"] == 0:
+        return f"数据库中暂无「{district}」符合指定类型和设施要求的公园记录。", trace
+    header = summary(result)
     return _format_parks(result, district, header), trace
 
 
@@ -317,7 +309,8 @@ def _answer_restaurants(user_question: str, district: str) -> tuple[str, list[di
 def _answer_complementary_places(
     user_question: str, district: str, place_type: str
 ) -> tuple[str, list[dict]]:
-    result = search_places(district=district, place_type=place_type, limit=5)
+    limit = min(5, requested_count(user_question, 5))
+    result = search_places(district=district, place_type=place_type, limit=limit)
     labels = {
         "mall": "宠物友善商场",
         "clinic": "宠物诊所/兽医",
@@ -328,10 +321,11 @@ def _answer_complementary_places(
     trace = [
         {
             "tool": "search_places",
+            "place_ids": [p["place_id"] for p in result["places"]],
             "arguments": {
                 "district": district,
                 "place_type": place_type,
-                "limit": 5,
+                "limit": limit,
             },
             "result_count": result["count"],
         }
@@ -424,10 +418,7 @@ def _answer_place(user_question: str) -> tuple[str, list[dict]]:
     if complementary:
         return _answer_complementary_places(user_question, district, complementary)
 
-    park_reply, park_trace = _answer_parks(user_question, district)
-    if park_trace and park_trace[0].get("result_count", 0) > 0:
-        return park_reply, park_trace
-    return _answer_restaurants(user_question, district)
+    return "请说明要找的地点类型，例如餐厅、公园、商场、兽医诊所或宠物美容店。", []
 
 
 def run_dev_fallback(user_question: str, history: list | None = None) -> tuple[str, list[dict]]:

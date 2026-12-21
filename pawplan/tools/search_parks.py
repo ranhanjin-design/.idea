@@ -1,3 +1,4 @@
+from pawplan.database.locations import identity_fields
 from pawplan.tools.search_limits import MAX_RESULTS
 from pawplan.database.db import get_connection
 from pawplan.normalize import normalize_district
@@ -77,6 +78,8 @@ def search_parks(
                 "last_verified_at": row["last_verified_at"],
             }
         )
+
+    parks = identity_fields(parks, "park")
 
     return {
         "query": {

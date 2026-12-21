@@ -2,10 +2,24 @@
 
 from __future__ import annotations
 
+import re
+
 DISTRICT_ALIASES: dict[str, str] = {
     # English FEHD / common variants
     "sha tin": "Sha Tin",
     "shatin": "Sha Tin",
+    "tai wai": "Sha Tin",
+    "ma on shan": "Sha Tin",
+    "大圍": "Sha Tin",
+    "大围": "Sha Tin",
+    "馬鞍山": "Sha Tin",
+    "马鞍山": "Sha Tin",
+    "causeway bay": "Wan Chai",
+    "tseung kwan o": "Sai Kung",
+    "將軍澳": "Sai Kung",
+    "将军澳": "Sai Kung",
+    "north point": "Eastern",
+    "北角": "Eastern",
     "mong kok": "Mong Kok",
     "mongkok": "Mong Kok",
     "yau tsim": "Yau Tsim Mong",
@@ -223,14 +237,9 @@ def normalize_district(value: str | None) -> str | None:
         return DISTRICT_ALIASES[key]
     if raw in DISTRICT_ALIASES:
         return DISTRICT_ALIASES[raw]
-    # substring match for Chinese / mixed utterances
-    for alias, canonical in DISTRICT_ALIASES.items():
-        if alias in raw or alias in key:
-            return canonical
-    # already canonical?
-    for canonical in CANONICAL_DISTRICTS:
-        if raw.lower() == canonical.lower():
-            return canonical
+    # Structured filters should not silently turn "Northwest" into "North".
+    if raw.endswith(("区", "區", " District", " district")):
+        return DISTRICT_ALIASES.get(key.removesuffix(" district").rstrip("区區"), raw)
     return raw
 
 
@@ -298,10 +307,11 @@ def detect_district_in_text(text: str) -> str | None:
     """Find first district mentioned in free text (for agent fallback)."""
     if not text:
         return None
-    # Prefer longer Chinese aliases first
-    items = sorted(DISTRICT_ALIASES.items(), key=lambda kv: len(kv[0]), reverse=True)
-    lower = text.lower()
-    for alias, canonical in items:
-        if alias in text or alias in lower:
+    # English aliases need word boundaries. Match the longest locality first.
+    for alias, canonical in sorted(DISTRICT_ALIASES.items(), key=lambda kv: -len(kv[0])):
+        if alias.isascii():
+            if re.search(r"(?<![a-z])" + re.escape(alias) + r"(?![a-z])", text, re.I):
+                return canonical
+        elif alias in text:
             return canonical
     return None

@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-import json
-import sqlite3
 from typing import Any
 
-from pawplan.database.db import get_connection
 from pawplan.ingestion.geocode import DISTRICT_CENTROIDS
 from pawplan.normalize import CANONICAL_DISTRICTS, normalize_district
-from pawplan.sources import apply_source_metadata, place_source_order, source_fields
 
 DISTRICT_LABELS: dict[str, str] = {
     "Central/Western": "中西區",
@@ -72,71 +68,18 @@ CATEGORIES: list[dict[str, Any]] = [
 ]
 
 
-def _count(conn: sqlite3.Connection, sql: str, params: tuple = ()) -> int:
-    try:
-        return int(conn.execute(sql, params).fetchone()[0])
-    except sqlite3.OperationalError:
-        return 0
-
-
 def explore_catalog() -> dict[str, Any]:
-    conn = get_connection()
-    try:
-        counts = {
-            "restaurants": _count(
-                conn, "SELECT COUNT(*) FROM restaurants WHERE dog_permission = 1"
-            ),
-            "parks": _count(conn, "SELECT COUNT(*) FROM parks"),
-            "malls": _count(
-                conn, "SELECT COUNT(*) FROM places WHERE place_type = 'mall'"
-            ),
-            "vets": _count(
-                conn,
-                "SELECT COUNT(*) FROM places WHERE place_type IN ('vet','dental','emergency')",
-            ),
-            "groomers": _count(
-                conn, "SELECT COUNT(*) FROM places WHERE place_type = 'groomer'"
-            ),
-        }
-        categories = [{**cat, "count": counts.get(cat["id"], 0)} for cat in CATEGORIES]
-
-        district_counts: dict[str, int] = {d: 0 for d in CANONICAL_DISTRICTS}
-        for sql in (
-            "SELECT district, COUNT(*) FROM restaurants WHERE dog_permission = 1 GROUP BY district",
-            "SELECT district, COUNT(*) FROM parks GROUP BY district",
-            "SELECT district, COUNT(*) FROM places GROUP BY district",
-        ):
-            try:
-                for district, n in conn.execute(sql):
-                    key = normalize_district(district) or district
-                    if not key:
-                        continue
-                    district_counts[key] = district_counts.get(key, 0) + int(n)
-            except sqlite3.OperationalError:
-                continue
-
-        ordered = list(CANONICAL_DISTRICTS)
-        for key in sorted(district_counts):
-            if key not in ordered and district_counts[key] > 0:
-                ordered.append(key)
-
-        districts = [
-            {
-                "id": d,
-                "label_en": d,
-                "label_zh": DISTRICT_LABELS.get(d, d),
-                "count": district_counts.get(d, 0),
-            }
-            for d in ordered
-        ]
-
-        return {
-            "total_venues": sum(counts.values()),
-            "categories": categories,
-            "districts": districts,
-        }
-    finally:
-        conn.close()
+    from collections import Counter
+    from pawplan.database.locations import all_locations
+    places = all_locations()
+    counts = Counter(p['category'] for p in places)
+    districts = Counter(p['district'] for p in places)
+    ordered = list(CANONICAL_DISTRICTS)
+    ordered += sorted(d for d in districts if d not in ordered)
+    return {'total_venues': len(places),
+            'categories': [{**cat, 'count': counts[cat['id']]} for cat in CATEGORIES],
+            'districts': [{'id': d, 'label_en': d, 'label_zh': DISTRICT_LABELS.get(d, d),
+                           'count': districts[d]} for d in ordered]}
 
 
 def explore_browse(
@@ -145,322 +88,20 @@ def explore_browse(
     limit: int = 24,
     offset: int = 0,
 ) -> dict[str, Any]:
-    category = (category or "").strip().lower()
-    district_n = normalize_district(district) if district else None
-    limit = max(1, min(int(limit), 48))
-    offset = max(0, int(offset))
-
-    conn = get_connection()
-    try:
-        if category == "restaurants":
-            return _browse_restaurants(conn, district_n, limit, offset)
-        if category == "parks":
-            return _browse_parks(conn, district_n, limit, offset)
-        if category in {"malls", "vets", "groomers"}:
-            return _browse_places(conn, category, district_n, limit, offset)
-        return {
-            "category": category,
-            "district": district_n,
-            "total": 0,
-            "items": [],
-            "error": "unknown_category",
-        }
-    finally:
-        conn.close()
-
-
-def _browse_restaurants(
-    conn: sqlite3.Connection,
-    district: str | None,
-    limit: int,
-    offset: int,
-) -> dict[str, Any]:
-    where = ["dog_permission = 1"]
-    params: list[Any] = []
-    if district:
-        where.append("district = ?")
-        params.append(district)
-    where_sql = " AND ".join(where)
-    total = _count(conn, f"SELECT COUNT(*) FROM restaurants WHERE {where_sql}", tuple(params))
-    rows = conn.execute(
-        f"""
-        SELECT restaurant_id, licence_no, name_en, name_zh, address, district,
-               latitude, longitude, source_url, last_verified_at
-        FROM restaurants
-        WHERE {where_sql}
-        ORDER BY name_en COLLATE NOCASE
-        LIMIT ? OFFSET ?
-        """,
-        (*params, limit, offset),
-    ).fetchall()
-    rows = apply_source_metadata(conn, "restaurant", rows)
-    items = [
-        {
-            **source_fields(r),
-            "id": r["restaurant_id"],
-            "licence_no": r["licence_no"],
-            "name_en": r["name_en"],
-            "name_zh": r["name_zh"],
-            "address": r["address"],
-            "district": r["district"],
-            "latitude": r["latitude"],
-            "longitude": r["longitude"],
-            "source_url": r["source_url"],
-            "source": "fehd",
-            "place_type": "restaurant",
-            "tags": ["dog_permitted"],
-        }
-        for r in rows
-    ]
-    return {
-        "category": "restaurants",
-        "district": district,
-        "total": total,
-        "items": items,
-    }
-
-
-def _browse_parks(
-    conn: sqlite3.Connection,
-    district: str | None,
-    limit: int,
-    offset: int,
-) -> dict[str, Any]:
-    where = ["1=1"]
-    params: list[Any] = []
-    if district:
-        where.append("district = ?")
-        params.append(district)
-    where_sql = " AND ".join(where)
-    try:
-        total = _count(conn, f"SELECT COUNT(*) FROM parks WHERE {where_sql}", tuple(params))
-        rows = conn.execute(
-            f"""
-            SELECT park_id, name_en, name_zh, address, district, park_type,
-                   facilities_json, latitude, longitude, source_url
-            FROM parks
-            WHERE {where_sql}
-            ORDER BY name_en COLLATE NOCASE
-            LIMIT ? OFFSET ?
-            """,
-            (*params, limit, offset),
-        ).fetchall()
-    except sqlite3.OperationalError:
-        return {"category": "parks", "district": district, "total": 0, "items": []}
-
-    items = []
-    for r in rows:
-        tags = [r["park_type"] or "park"]
-        try:
-            fac = json.loads(r["facilities_json"] or "{}")
-            if fac.get("has_dog_latrine"):
-                tags.append("dog_latrine")
-        except (TypeError, json.JSONDecodeError):
-            pass
-        items.append(
-            {
-                "id": r["park_id"],
-                "name_en": r["name_en"],
-                "name_zh": r["name_zh"],
-                "address": r["address"],
-                "district": r["district"],
-                "latitude": r["latitude"],
-                "longitude": r["longitude"],
-                "source_url": r["source_url"],
-                "source": "lcsd",
-                "place_type": r["park_type"] or "park",
-                "tags": tags,
-            }
-        )
-    return {"category": "parks", "district": district, "total": total, "items": items}
-
-
-def _browse_places(
-    conn: sqlite3.Connection,
-    category: str,
-    district: str | None,
-    limit: int,
-    offset: int,
-) -> dict[str, Any]:
-    type_map = {
-        "malls": ("mall",),
-        "vets": ("vet", "dental", "emergency"),
-        "groomers": ("groomer",),
-    }
-    types = type_map[category]
-    placeholders = ",".join("?" * len(types))
-    where = [f"place_type IN ({placeholders})"]
-    params: list[Any] = list(types)
-    if district:
-        where.append("district = ?")
-        params.append(district)
-    where_sql = " AND ".join(where)
-    try:
-        total = _count(conn, f"SELECT COUNT(*) FROM places WHERE {where_sql}", tuple(params))
-        rows = conn.execute(
-            f"""
-            SELECT place_id, name_en, name_zh, address, district, place_type,
-                   phone, website, latitude, longitude, source_url, source_name,
-                   pet_policy_json
-            FROM places
-            WHERE {where_sql}
-            ORDER BY
-              CASE source_name
-                WHEN 'mall_official' THEN 0
-                WHEN 'dogdoghk' THEN 1
-                WHEN 'petcircle' THEN 1
-                ELSE 2
-              END,
-              name_en COLLATE NOCASE
-            """,
-            tuple(params),
-        ).fetchall()
-        rows = apply_source_metadata(conn, "place", rows)
-        rows = sorted((r for r in rows if r.get("source_status") != "unverified"), key=place_source_order)
-        total = len(rows)
-        rows = rows[offset:offset + limit]
-    except sqlite3.OperationalError:
-        return {"category": category, "district": district, "total": 0, "items": []}
-
-    items = []
-    for r in rows:
-        items.append(
-            {
-                **source_fields(r),
-                "id": r["place_id"],
-                "name_en": r["name_en"],
-                "name_zh": r["name_zh"],
-                "address": r["address"],
-                "district": r["district"],
-                "latitude": r["latitude"],
-                "longitude": r["longitude"],
-                "phone": r["phone"],
-                "website": r["website"],
-                "source_url": r["source_url"],
-                "source": r["source_name"],
-                "place_type": r["place_type"],
-                "tags": [r["place_type"]],
-            }
-        )
-    return {"category": category, "district": district, "total": total, "items": items}
+    from pawplan.database.locations import search_locations
+    result = search_locations('', category, district, max(1, min(int(limit), 48)), max(0, int(offset)))
+    return {**result, 'category': category, 'district': district, 'total': result['total_count'],
+            'items': [{**p, 'tags': [p['place_type']]} for p in result['places']]}
 
 
 def _jitter(place_id: str, lat: float, lon: float) -> tuple[float, float]:
     """Spread stacked district-centroid pins so they remain clickable."""
-    seed = abs(hash(place_id)) % 360
+    import hashlib
+    seed = int.from_bytes(hashlib.sha256(place_id.encode()).digest()[:4], "big") % 360
     # ~250–450 m at Hong Kong latitude
     dlat = 0.0035 * ((seed % 17) / 16.0 - 0.5)
     dlon = 0.0038 * (((seed // 17) % 17) / 16.0 - 0.5)
     return lat + dlat, lon + dlon
-
-
-def _resolve_coords(
-    place_id: str,
-    district: str | None,
-    lat: Any,
-    lon: Any,
-) -> tuple[float, float, str] | None:
-    if lat is not None and lon is not None:
-        try:
-            return float(lat), float(lon), "geocoded"
-        except (TypeError, ValueError):
-            pass
-    key = normalize_district(district) if district else None
-    if key and key in DISTRICT_CENTROIDS:
-        clat, clon = DISTRICT_CENTROIDS[key]
-        jlat, jlon = _jitter(place_id or "", clat, clon)
-        return jlat, jlon, "district_centroid"
-    return None
-
-
-def _query_category_rows(
-    conn: sqlite3.Connection,
-    category: str,
-    district_n: str | None,
-    q: str | None,
-    limit: int,
-) -> list[sqlite3.Row]:
-    """Fetch raw rows for one category (or empty on missing table)."""
-    like = f"%{q}%" if q else None
-
-    if category == "restaurants":
-        where = ["dog_permission = 1"]
-        params: list[Any] = []
-        if district_n:
-            where.append("district = ?")
-            params.append(district_n)
-        if like:
-            where.append(
-                "(name_en LIKE ? OR name_zh LIKE ? OR address LIKE ? OR district LIKE ?)"
-            )
-            params.extend([like, like, like, like])
-        sql = f"""
-            SELECT restaurant_id AS id, name_en, name_zh, address, district,
-                   latitude, longitude, source_url, 'restaurant' AS place_type,
-                   'restaurants' AS category
-            FROM restaurants
-            WHERE {" AND ".join(where)}
-            ORDER BY name_en COLLATE NOCASE
-            LIMIT ?
-        """
-        return list(conn.execute(sql, (*params, limit)).fetchall())
-
-    if category == "parks":
-        where = ["1=1"]
-        params = []
-        if district_n:
-            where.append("district = ?")
-            params.append(district_n)
-        if like:
-            where.append(
-                "(name_en LIKE ? OR name_zh LIKE ? OR IFNULL(address,'') LIKE ? OR district LIKE ?)"
-            )
-            params.extend([like, like, like, like])
-        sql = f"""
-            SELECT park_id AS id, name_en, name_zh, address, district,
-                   latitude, longitude, source_url, park_type AS place_type,
-                   'parks' AS category
-            FROM parks
-            WHERE {" AND ".join(where)}
-            ORDER BY name_en COLLATE NOCASE
-            LIMIT ?
-        """
-        try:
-            return list(conn.execute(sql, (*params, limit)).fetchall())
-        except sqlite3.OperationalError:
-            return []
-
-    if category in {"malls", "vets", "groomers"}:
-        type_map = {
-            "malls": ("mall",),
-            "vets": ("vet", "dental", "emergency"),
-            "groomers": ("groomer",),
-        }
-        types = type_map[category]
-        placeholders = ",".join("?" * len(types))
-        where = [f"place_type IN ({placeholders})"]
-        params = list(types)
-        if district_n:
-            where.append("district = ?")
-            params.append(district_n)
-        if like:
-            where.append(
-                "(name_en LIKE ? OR name_zh LIKE ? OR IFNULL(address,'') LIKE ? OR district LIKE ?)"
-            )
-            params.extend([like, like, like, like])
-        sql = f"""
-            SELECT place_id AS id, name_en, name_zh, address, district,
-                   latitude, longitude, source_url, source_name, place_type,
-                   ? AS category
-            FROM places
-            WHERE {" AND ".join(where)}
-            ORDER BY name_en COLLATE NOCASE
-        """
-        try:
-            return list(conn.execute(sql, (category, *params)).fetchall())
-        except sqlite3.OperationalError:
-            return []
-    return []
 
 
 def explore_map_points(
@@ -470,79 +111,95 @@ def explore_map_points(
     q: str | None = None,
 ) -> dict[str, Any]:
     """Compact lat/lng payload for the Explore map (supports category=all)."""
-    category = (category or "all").strip().lower()
-    district_n = normalize_district(district) if district else None
-    q_n = (q or "").strip() or None
+    from pawplan.database.locations import search_locations
     limit = max(1, min(int(limit), 800))
+    mixed = category in ('all', '*', '')
+    result = search_locations(q or '', None if mixed else category, district, 10000 if mixed else limit)
+    if mixed:
+        # Keep every category discoverable when the restaurant directory is large.
+        queues = [[p for p in result['places'] if p['category'] == c['id']] for c in CATEGORIES]
+        selected = []
+        while len(selected) < limit and any(queues):
+            for queue in queues:
+                if queue and len(selected) < limit:
+                    selected.append(queue.pop(0))
+        result['places'] = selected
+        result['has_more'] = result['total_count'] > len(selected)
+    points = [map_point(p) for p in result['places']]
+    exact = sum(p['latitude'] is not None for p in points)
+    return {**result, 'points': points, 'count': len(points), 'category': category,
+            'district': district, 'q': q, 'geocoded': exact,
+            'centroid_fallback': sum(p['precision'] == 'district_centroid' for p in points)}
 
-    cats = (
-        ["restaurants", "parks", "malls", "vets", "groomers"]
-        if category in {"", "all", "*"}
-        else [category]
-    )
-    if any(c not in {"restaurants", "parks", "malls", "vets", "groomers"} for c in cats):
-        return {
-            "category": category,
-            "district": district_n,
-            "q": q_n,
-            "count": 0,
-            "geocoded": 0,
-            "centroid_fallback": 0,
-            "points": [],
-            "error": "unknown_category",
-        }
+def map_point(place, *, allow_district=True):
+    """District placeholders belong to browsing only, never to a focused result."""
+    from pawplan.database.landmarks import building_for
+    point = dict(place, map_latitude=None, map_longitude=None, precision='missing')
+    if place.get('latitude') is not None and place.get('longitude') is not None:
+        point.update(map_latitude=place['latitude'], map_longitude=place['longitude'], precision='stored_location')
+    elif building := building_for(place):
+        point.update(map_latitude=building['latitude'], map_longitude=building['longitude'],
+                     precision='building', building=building['name'], coordinate_source=building['source'])
+    elif allow_district:
+        centre = DISTRICT_CENTROIDS.get(normalize_district(place['district']) or place['district'])
+        if centre:
+            lat, lon = _jitter(place['place_id'], *centre)
+            point.update(map_latitude=lat, map_longitude=lon, precision='district_centroid')
+    return point
 
-    per_cat = max(1, limit // len(cats)) if len(cats) > 1 else limit
-    conn = get_connection()
-    try:
-        rows: list[sqlite3.Row] = []
-        for cat in cats:
-            raw = _query_category_rows(conn, cat, district_n, q_n, per_cat)
-            if cat == "parks":
-                rows.extend(dict(r) for r in raw)
-            else:
-                resolved = apply_source_metadata(conn, "restaurant" if cat == "restaurants" else "place", raw)
-                visible = [r for r in resolved if r.get("source_status") != "unverified"]
-                if cat != "restaurants":
-                    visible.sort(key=place_source_order)
-                rows.extend(visible[:per_cat])
-    finally:
-        conn.close()
 
-    points = []
-    geocoded = 0
-    fallback = 0
-    for r in rows[:limit]:
-        coords = _resolve_coords(r["id"], r["district"], r["latitude"], r["longitude"])
-        if not coords:
+def focused_points(ids, center_id=None):
+    """Resolve an ordered set, independent of browse filters, caps and ordering."""
+    from pawplan.database.locations import all_locations, distance_km
+    by_id = {alias: p for p in all_locations() for alias in p['source_ids']}
+    found = {}
+    missing = []
+    center = None
+    if center_id is not None:
+        if center_id not in by_id:
+            return {'error': 'place_not_found'}
+        center = map_point(by_id[center_id], allow_district=False)
+        if center['map_latitude'] is None:
+            return {'error': 'missing_center_coordinates'}
+        center['is_center'] = True
+        found[center['place_id']] = center
+    for rank, pid in enumerate(dict.fromkeys(ids), 1):
+        if pid not in by_id:
+            missing.append(pid)
             continue
-        lat, lon, precision = coords
-        if precision == "geocoded":
-            geocoded += 1
-        else:
-            fallback += 1
-        cat = r["category"] if "category" in r.keys() else category
-        points.append(
-            {
-                **source_fields(r),
-                "id": r["id"],
-                "name_en": r["name_en"],
-                "name_zh": r["name_zh"],
-                "address": r["address"],
-                "district": r["district"],
-                "latitude": lat,
-                "longitude": lon,
-                "precision": precision,
-                "place_type": r["place_type"] if "place_type" in r.keys() else cat,
-                "category": cat,
-            }
-        )
-    return {
-        "category": category,
-        "district": district_n,
-        "q": q_n,
-        "count": len(points),
-        "geocoded": geocoded,
-        "centroid_fallback": fallback,
-        "points": points,
-    }
+        p = by_id[pid]
+        if p['place_id'] in found:
+            continue
+        point = map_point(p, allow_district=False)
+        if center:
+            point['nearby_rank'] = rank
+            if point['map_latitude'] is not None:
+                point['distance_km'] = round(distance_km(
+                    (center['map_latitude'], center['map_longitude']),
+                    (point['map_latitude'], point['map_longitude'])), 3)
+        found[p['place_id']] = point
+    return {'points': list(found.values()), 'count': len(found), 'unresolved_ids': missing}
+
+
+def chat_places(result):
+    """Reuse displayed results only. Model citations have already been checked against tools."""
+    from pawplan.tools.locations import LABELS
+    rows = result.get('places')
+    if rows is not None:
+        points = [map_point(p, allow_district=False) for p in rows]
+    else:
+        ids = result.get('place_ids', [])
+        if result['mode'] in {'dev', 'followup'}:
+            ids = [pid for event in result['tool_trace'] for pid in event.get('place_ids', [])]
+        points = focused_points(ids)['points'] if ids else []
+    for p in points:
+        if p.get('distance_label'):
+            continue
+        p['category_label'] = LABELS.get(p['category'], p['category'])
+        reason = f"{p['district']} · {p['category_label']}"
+        if p.get('distance_km') is not None:
+            reason += f" · 直线约 {p['distance_km']:.2f} 公里"
+        if p.get('building_distance_km') is not None:
+            reason += f" · 建筑距沙田站约 {p['building_distance_km']:.2f} 公里"
+        p['reason'] = reason
+    return points

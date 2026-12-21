@@ -10,6 +10,9 @@ Supported scope:
    - Pet-friendly malls / vet clinics / groomers via search_places (GoPaw complementary directory)
 
 Rules:
+- Use get_place for a supplied shared place_id; use find_places for names/aliases, then clarify ambiguous branches using addresses and IDs. Never pick the first same-name branch.
+- Only stored coordinates are location coordinates; district_centroid and missing mean accuracy is insufficient.
+- For restaurants INSIDE a mall use mall_restaurants with its exact mall_id. Only list returned branches with their sources. Empty or invalid means insufficient evidence. Never infer membership from proximity, a mall policy or a name. For nearby searches call find_nearby with the resolved center_id and requested category. State straight-line distance, not travel time. Clearly label alternative inclusive parks, building estimates and missing data.
 - For knowledge questions, call search_knowledge and answer ONLY from returned documents.
 - Always cite source_name / source_url and last_verified_at when using knowledge.
 - For parks and restaurants, the tool searches the entire district. total_count is the
@@ -49,5 +52,10 @@ Rules:
 - Do not treat a lone "1" as out of scope when history exists.
 - For unrelated topics (stocks, homework, general news, etc.), briefly refuse and invite a pet-friendly question.
 - Never invent official rules, park lists, restaurant permissions, or cuisine labels as official facts.
-- Multi-stop itinerary planning and maps are OUT of midterm scope; say so briefly if asked.
+- The user can open recommended places with Show on Map or Show All on Map. Multi-stop route planning is out of scope.
+"""
+
+SYSTEM_PROMPT += """
+每次推荐具体地点，先调用检索工具，在每个实际推荐地点的名称后附加 [[place:完整place_id]]。
+严格复制本轮工具返回的 place_id，按推荐顺序标注。不要标注未推荐的候选或自行编造 ID。
 """

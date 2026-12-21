@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from typing import Any
 
 from openai import OpenAI
@@ -11,6 +12,11 @@ from pawplan.agent.prompts import SYSTEM_PROMPT
 from pawplan.agent.tools_schema import TOOLS
 from pawplan.tools.search_knowledge import search_knowledge
 from pawplan.tools.search_places import search_places
+from pawplan.tools.nearby import find_nearby
+from pawplan.tools.locations import (activity_answer, directions_answer, get_place, find_places,
+                                      named_place_answer, nearby_followup, selected_place_answer, station_answer)
+from pawplan.database.membership import mall_restaurants
+from pawplan.agent.intent import OUT_OF_SCOPE_HINTS
 
 _ALLOWED_HISTORY_ROLES = {"user", "assistant"}
 _HISTORY_TURN_CAP = 12
@@ -41,6 +47,12 @@ def _sanitize_history(history: list | None) -> list[dict[str, str]]:
 
 
 def _dispatch_tool(name: str, arguments: dict[str, Any]) -> dict:
+    if name == "find_nearby":
+        return find_nearby(**arguments)
+    if name == "mall_restaurants":
+        return mall_restaurants(**arguments)
+    if name in {"get_place", "find_places"}:
+        return {"get_place": get_place, "find_places": find_places}[name](**arguments)
     if name == "search_knowledge":
         # **arguments means Separate the key and value.
         # equals to return search_knowledge(key=value)
@@ -58,10 +70,27 @@ def _dispatch_tool(name: str, arguments: dict[str, Any]) -> dict:
     return {"error": "unknown_tool", "name": name}
 
 
-def run_agent(user_question: str, history: list | None = None) -> dict:
+def run_agent(user_question: str, history: list | None = None, selected_place_id: str | None = None) -> dict:
     """
     Returns {"reply": str, "mode": "deepseek"|"dev", "tool_trace": list}.
     """
+    if not any(h in user_question.lower() for h in OUT_OF_SCOPE_HINTS):
+        # A user may paste a candidate ID to choose a specific branch from a list.
+        explicit = re.fullmatch(r"(?:地点 ID[：: ]+)?((?:fehd|gopaw|lcsd|mall|dogdog|petcircle)_[\w-]+)", user_question.strip(), re.I)
+        if explicit:
+            selected_place_id = explicit[1]
+        answer = directions_answer(user_question, selected_place_id) or station_answer(user_question)
+        if answer is None:
+            if selected_place_id:
+                question = nearby_followup(user_question, selected_place_id, history)
+                answer = selected_place_answer(selected_place_id, question)
+            else:
+                answer = named_place_answer(user_question) or activity_answer(user_question)
+        if answer is not None:
+            # Do not duplicate the user's route origin in the JSONL tool log.
+            logged_question = "[directions]" if answer.get("directions") else user_question
+            log_event({"mode": "location", "user": logged_question, "tool_trace": answer["tool_trace"]})
+            return answer
     sanitized = _sanitize_history(history)
 
     # Short replies like "1" must not depend on the model remembering options.
@@ -110,6 +139,7 @@ def run_agent(user_question: str, history: list | None = None) -> dict:
         {"role": "user", "content": user_question},
     ]
     tool_trace: list[dict] = []
+    nearby_result = None
 
     for _ in range(max_steps):
         response = client.chat.completions.create(
@@ -120,7 +150,12 @@ def run_agent(user_question: str, history: list | None = None) -> dict:
         message = response.choices[0].message
 
         if not message.tool_calls:
-            reply = message.content or ""
+            # Only expose IDs returned by this turn's tools, in the model's display order.
+            allowed = {pid for event in tool_trace for pid in event.get("place_ids", [])}
+            content = message.content or ""
+            pattern = r"\[\[place:([^\]\n]+)\]\]"
+            ids = dict.fromkeys(pid for pid in re.findall(pattern, content) if pid in allowed)
+            reply = re.sub(pattern, "", content).strip()
             log_event(
                 {
                     "mode": "deepseek",
@@ -129,9 +164,18 @@ def run_agent(user_question: str, history: list | None = None) -> dict:
                     "reply_preview": reply[:240],
                 }
             )
+            extra = {}
+            if nearby_result and ids:
+                rows = {p['place_id']: p for p in nearby_result['places']}
+                if all(pid in rows for pid in ids):
+                    context = nearby_result['nearby']
+                    extra = {'places': [rows[pid] for pid in list(ids)[:20]], 'nearby': context,
+                             'selected_place_id': context['center_id']}
             return {
+                **extra,
                 "reply": reply,
                 "mode": "deepseek",
+                "place_ids": list(ids)[:20],
                 "tool_trace": tool_trace,
             }
 
@@ -144,7 +188,11 @@ def run_agent(user_question: str, history: list | None = None) -> dict:
                 result, event = page(name, args, question=user_question)
             else:
                 result = _dispatch_tool(name, args)
+                if name == "find_nearby" and result.get("nearby"):
+                    nearby_result = result
                 event = {"tool": name, "arguments": args, "result_count": result.get("count")}
+                rows = result.get("places") or result.get("restaurants") or [result.get("place")]
+                event["place_ids"] = [p["place_id"] for p in rows if p and p.get("place_id")]
             tool_trace.append(event)
             messages.append(
                 {

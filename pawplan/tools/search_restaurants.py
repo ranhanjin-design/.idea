@@ -1,3 +1,4 @@
+from pawplan.database.locations import identity_fields
 from pawplan.tools.search_limits import MAX_RESULTS
 from pawplan.database.db import get_connection
 from pawplan.ingestion.enrich_cuisine import is_second_source_url
@@ -107,6 +108,8 @@ def search_restaurants(
             item["cuisine_source_url"] = row["cuisine_source_url"]
             item["cuisine_confidence"] = row["cuisine_confidence"]
         restaurants.append(item)
+
+    restaurants = identity_fields(restaurants, "restaurant")
 
     query: dict = {"district": district_norm, "limit": limit}
     if cuisine_code:

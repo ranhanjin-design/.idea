@@ -762,7 +762,7 @@
         renderSidebarHistory();
 
         const history = buildChatHistory(currentChat);
-        const selectedPlaceId = currentChat.selectedPlace?.place_id || null;
+        const selectedPlaceId = currentChat.selectedPlace?.place_id || null; // Send the context to backward.
 
         setSendLoading(true);
         try {
@@ -899,6 +899,7 @@
 
     // 13. 移动端侧边栏开关
     function toggleSidebar(show) {
+
         const sidebar = document.getElementById('sidebar');
         const overlay = document.getElementById('mobile-overlay');
 

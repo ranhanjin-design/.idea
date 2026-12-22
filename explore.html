@@ -424,6 +424,9 @@ function renderMarkers(points) {
     separateMarkers();
     const located = Object.keys(state.markers).length;
     const missing = points.length - located;
+    /*
+    * Map presses place id.
+    */
     document.getElementById('count-text').textContent =
         `已定位 ${located} 个地点 · ${bounds.length} 个标记` + (missing ? ` · ${missing} 个仅有地址` : '');
     renderList(points);

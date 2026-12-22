@@ -23,6 +23,8 @@ class FullMapTests(unittest.TestCase):
             self.assertEqual(set(points), set(directory))
             for pid, item in directory.items():
                 point = points[pid]
+                for field in ('phone', 'phone_source_url', 'branch_url'):
+                    self.assertEqual(point.get(field), item.get(field), (pid, field))
                 ref = distance_reference(item)
                 self.assertEqual(point['precision'], 'stored_location' if ref is item else
                                  'building' if ref else 'missing', pid)

@@ -171,7 +171,7 @@ def focused_points(ids, center_id=None):
 
 def chat_places(result):
     """Reuse displayed results only. Model citations have already been checked against tools."""
-    from pawplan.tools.locations import LABELS
+    from pawplan.tools.locations import LABELS, NEARBY_LABELS
     rows = result.get('places')
     if rows is not None:
         points = [map_point(p) for p in rows]
@@ -183,7 +183,7 @@ def chat_places(result):
     for p in points:
         if p.get('distance_label'):
             continue
-        p['category_label'] = LABELS.get(p['category'], p['category'])
+        p['category_label'] = NEARBY_LABELS.get(p.get('place_type'), LABELS.get(p['category'], p['category']))
         reason = f"{p['district']} · {p['category_label']}"
         if p.get('distance_km') is not None:
             reason += f" · 直线约 {p['distance_km']:.2f} 公里"

@@ -200,6 +200,7 @@
                 </div>
                 <h3 id="detail-name" class="font-bold text-gray-900 text-base leading-snug"></h3>
                 <p id="detail-place-id" class="text-[11px] text-gray-400 mt-1 break-all select-text"></p>
+                <p id="detail-phone" class="text-sm mt-1"></p>
                 <p id="detail-addr" class="text-sm text-gray-500 mt-1 line-clamp-2"></p>
                 <p id="detail-note" class="text-[11px] text-amber-600 mt-1 hidden"></p>
                 <div id="detail-sources" class="flex flex-wrap gap-x-3 gap-y-1 text-xs mt-2"></div>
@@ -470,6 +471,7 @@ function showDetail(p) {
     document.getElementById('detail-cat').style.color = meta.color;
     document.getElementById('detail-dist').textContent = nearbyLabel(p) + (p.district || '');
     document.getElementById('detail-name').textContent = displayName(p);
+    document.getElementById('detail-phone').textContent = p.phone ? '电话：' + p.phone : '电话资料不足';
     document.getElementById('detail-addr').textContent = p.address || '';
     document.getElementById('detail-place-id').textContent = `地点 ID：${p.place_id}`;
     const note = document.getElementById('detail-note');
@@ -494,12 +496,14 @@ function showDetail(p) {
             sources.appendChild(link);
         } catch (_) { /* Missing or unsupported source URL. */ }
     }
+    if (p.branch_url) addSource(p.branch_url, '来源：Pawsome Island 分店详情');
+    if (p.phone_source_url && p.phone_source_url !== p.branch_url) addSource(p.phone_source_url, '电话来源');
     if (p.coordinate_source) addSource(p.coordinate_source, p.precision === 'building' ? '建筑坐标来源' : '场地坐标来源');
     if (p.precision === 'missing' && p.address) {
         const query = new URLSearchParams({api: '1', query: p.address});
         addSource('https://www.google.com/maps/search/?' + query, '用地址在 Google 地图搜索');
     }
-    addSource(p.source_url, p.evidence_tier === 1 || (cat === 'parks' && p.place_type !== 'community_park') ? '政府来源' : p.evidence_tier === 2 ? '场地官网' : '资料来源');
+    addSource(p.source_url, p.branch_url ? '食环署名单' : p.evidence_tier === 1 || (cat === 'parks' && p.place_type !== 'community_park') ? '政府来源' : p.evidence_tier === 2 ? '场地官网' : '资料来源');
     if (p.source_detail_url && p.source_detail_url !== p.source_url) {
         addSource(p.source_detail_url, '场地详情');
     }
@@ -571,6 +575,7 @@ function renderList(points, page = 0) {
                 <div class="min-w-0 flex-1">
                     <div class="font-semibold text-sm text-gray-900 truncate">${p.is_center ? '中心 · ' : p.rank ? p.rank + '. ' : ''}${esc(displayName(p))}</div>
                     <div class="text-xs text-gray-400 truncate mt-0.5">${esc(p.address || p.district || '')}</div>
+                    <div class="text-xs text-gray-600 mt-1">${p.phone ? '电话：' + esc(p.phone) : '电话资料不足'}</div>
                     <div class="text-[10px] mt-1" style="color:${meta.color}">${nearbyLabel(p)}${esc(meta.label)} · ${esc(p.district || '')} ${esc(precisionNote(p))}</div>
                 </div>
             </div>

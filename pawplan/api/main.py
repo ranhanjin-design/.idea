@@ -292,6 +292,7 @@ def api_explore_map(
     if compact:
         # The full directory needs only the fields displayed in the map and detail sheet.
         fields = ('place_id', 'name_zh', 'name_en', 'category', 'place_type', 'district',
+                  'phone', 'phone_source_url', 'branch_url',
                   'address', 'map_latitude', 'map_longitude', 'precision', 'building',
                   'coordinate_source', 'source_url', 'source_detail_url', 'source_note', 'evidence_tier')
         result.pop('places')

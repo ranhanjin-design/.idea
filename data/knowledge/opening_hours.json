@@ -1,0 +1,44 @@
+{
+  "fehd_2297809962": {
+    "hours": "每日 15:00 – 00:00",
+    "url": "https://www.pawsomeisland.com/zh-tw/pages/pet-dining-fehd-2297809962",
+    "provider": "Pawsome Island",
+    "checked": "2026-12-22",
+    "identity": "d4a5e9d5ca9c4ad9b6101627467b81f0705bcd02efd429c0d8523dec6cd80cbb"
+  },
+  "lcsd_ipp_144": {
+    "hours": "每日24小時開放",
+    "url": "https://www.lcsd.gov.hk/clpss/tc/webApp/Facility/Details.do?ftid=165&fcid=&did=10",
+    "provider": "康文署",
+    "checked": "2026-12-22",
+    "identity": "24cddd91431fef3f7f57d93f77a5e268e27b9d94ada79b3bad2a80379a94a5ff"
+  },
+  "lcsd_ipp_030": {
+    "hours": "每日24小時開放",
+    "url": "https://www.lcsd.gov.hk/clpss/tc/webApp/Facility/Details.do?ftid=165&fcid=&did=11",
+    "provider": "康文署",
+    "checked": "2026-12-22",
+    "identity": "5c26fc2833e0f1272abdaa0d82f27cbc7f23279703e81696721c69b604f2bf0e"
+  },
+  "fehd_2297801047": {
+    "hours": "每日 07:00 – 23:00",
+    "url": "https://www.pawsomeisland.com/zh-tw/pages/pet-dining-fehd-2297801047",
+    "provider": "Pawsome Island",
+    "checked": "2026-12-22",
+    "identity": "21d6222d3c9834f53c7518f959b1f1c11ad5d568346e516a7951bbe2c14aa874"
+  },
+  "fehd_2297800585": {
+    "hours": "每天及公众假期 11:00–22:30，最后点餐 21:30",
+    "provider": "新城市广场官网",
+    "checked": "2026-12-22",
+    "identity": "4147790a9930517de30f04ee1ea66d760326c2c35a2c5c92ebe1ff405b94de60",
+    "url": "https://www.newtownplaza.com.hk/zh-hant/%E7%BE%8E%E9%A3%9F/parkview/"
+  },
+  "fehd_2297810629": {
+    "hours": "每天及公众假期 07:00–21:00",
+    "provider": "新城市广场官网",
+    "checked": "2026-12-22",
+    "identity": "7cb59f0a3237ec767258925a6e98fb90b984d0326685efb2541bbddfff41d3a4",
+    "url": "https://www.newtownplaza.com.hk/zh-hant/%E7%BE%8E%E9%A3%9F/%E7%89%9B%E5%A5%B6%E5%86%B0%E5%AE%A4/"
+  }
+}

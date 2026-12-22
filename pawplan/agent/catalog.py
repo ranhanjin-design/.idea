@@ -33,8 +33,18 @@ class CatalogPosition:
         return args
 
 
+def wants_all(question):
+    text = question.casefold()
+    if re.search(r'不要(?:列出)?全部|不用(?:列出)?所有|\bnot all\b', text):
+        return False
+    return bool(re.search(r'全部|所有|全都|完整(?:名单|清單|清单|列表)|全[部數数]|都列出|一[次口气氣]+列[完出]|'
+                          r'\b(?:all|every|everything|entire|(?:full|complete)\s+list)\b', text))
+
+
 def requested_count(question, default):
     """Only read counts attached to a recommendation or a venue classifier."""
+    if wants_all(question):
+        return MAX_RESULTS
     numbers = "one two three four five six seven eight nine ten".split()
     values = {**dict(zip(numbers, range(1, 11))), **dict(zip("一二三四五六七八九十", range(1, 11))), "两": 2, "兩": 2}
     match = re.search(r"(?<![0-9第])([0-9]{1,2}|[一二三四五六七八九十两兩])\s*[家个個间間座处處所]"
@@ -53,7 +63,9 @@ def page(tool, args, start=0, size=CHAT_PAGE, question=""):
     key = tool.removeprefix("search_")
     rows = result[key]
     # A named branch may be anywhere in the sorted catalog.
-    if question:
+    if wants_all(question):
+        start, size = 0, len(rows)
+    elif question:
         size = requested_count(question, size)
         text = question.casefold()
         matches = [i for i, row in enumerate(rows) if any(

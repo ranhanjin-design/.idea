@@ -30,7 +30,7 @@ def facility_summary(place):
     return '未收录具体设施，请向场地确认'
 
 
-def find_nearby(center_id, category=None, radius_km=3, limit=8, query='', district=None, *, center=None):
+def find_nearby(center_id, category=None, radius_km=3, limit=8, query='', district=None, *, center=None, include_all=False):
     """Return distance-ranked recommendations plus the separate, stable map center."""
     center = center or get_location(center_id)
     empty = {'count': 0, 'places': []}
@@ -54,7 +54,7 @@ def find_nearby(center_id, category=None, radius_km=3, limit=8, query='', distri
             subtype = 'pet_garden'
     else:
         features = set()
-    args = dict(district=district, limit=limit, origin=(origin['latitude'], origin['longitude']),
+    args = dict(district=district, limit=None if include_all else limit, origin=(origin['latitude'], origin['longitude']),
                 radius_km=radius_km, exclude_id=center['place_id'], required_features=features)
     result = search_locations('', category, park_type=subtype, **args)
     if result.get('error'):

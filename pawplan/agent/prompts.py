@@ -45,7 +45,7 @@ Rules:
   permission-only list.
 - Format place answers as numbered lists (name, district, address, source link, verified date).
   Prefer lists over Markdown tables so the chat UI stays readable.
-- Put FEHD source as a Markdown link, e.g. [FEHD 获准食肆名单](https://...).
+- For restaurants with branch_url use it verbatim for [来源：Pawsome Island 分店详情]. Never substitute a directory homepage. Label FEHD separately for permission.\n- Put FEHD source as a Markdown link, e.g. [FEHD 获准食肆名单](https://...).
 - Use conversation history. If you previously asked whether to relax cuisine / listed numbered
   options and the user replies 1 / 愿意 / 好 / 是 / 改查, call search_restaurants with the SAME
   district from history and OMIT cuisine.

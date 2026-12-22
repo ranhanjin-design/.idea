@@ -26,7 +26,7 @@ const context = vm.createContext({
 const run = code => vm.runInContext(code, context);
 run(script);
 context.rows = Array.from({length: 104}, (_, i) => ({
-  place_id: 'p' + i, category: 'malls', name_en: 'Venue ' + i,
+  phone: i === 102 ? '9035 4105' : null, place_id: 'p' + i, category: 'malls', name_en: 'Venue ' + i,
   map_latitude: i === 0 ? null : 22.3, map_longitude: i === 0 ? null : i === 103 ? 114.1 : 114.2
 }));
 run('state.map = map; state.layer = layer; renderMarkers(rows); renderMarkers(rows);');
@@ -41,6 +41,10 @@ assert.equal(run('state.selected'), 'p102');
 assert.equal(run('state.page'), 1);
 assert.match(elements.list.innerHTML, /Venue 102/);
 assert.equal(elements['detail-place-id'].textContent, '地点 ID：p102');
+assert.match(elements.list.innerHTML, /电话：9035 4105/);
+assert.equal(elements['detail-phone'].textContent, '电话：9035 4105');
+run("selectPlace('p101')");
+assert.equal(elements['detail-phone'].textContent, '电话资料不足');
 run('closeDetail(); state.focused = true; renderMarkers(rows.slice(1, 3));');
 assert.equal(pins.length, 1);
 assert.equal(run('state.markers.p1 === state.markers.p2'), true);

@@ -599,14 +599,21 @@
 
     function cardsHtml(places, nearby = null) {
         if (!places?.length) return '';
+        const links = [];
+        for (let start = 0; start < places.length; start += 80) {
+            const group = places.slice(start, start + 80);
+            const title = nearby ? 'Show Nearby on Map' : places.length > 80 ? 'Show on Map' : 'Show All on Map';
+            const range = places.length > 80 ? (start + 1) + '–' + (start + group.length) : group.length;
+            links.push('<a class="map-link all" href="' + mapUrl(group, nearby?.center_id) + '">' + title + ' · ' + range + '</a>');
+        }
         const nearbyHeader = nearby ? `<div class="nearby-summary">
             <strong>${escapeHtml(nearby.center_name)} · 直线 ${Number(nearby.radius_km)} 公里内</strong>
             <small>共 ${Number(nearby.total_count)} 个匹配，展示 ${places.length} 个。${nearby.center_building ? '以' + escapeHtml(nearby.center_building) + '的建筑坐标估算。' : ''}步行或驾车距离可能不同。</small>
             ${nearby.alternative ? '<small>未找到已核实的专用狗公园。以下为宠物共享公园，请牵绳并遵守指定范围。</small>' : ''}
-            <a class="map-link all" href="${mapUrl(places, nearby.center_id)}">Show Nearby on Map · ${places.length}</a>
+            ${links.join(' ')}
         </div>` : '';
         const all = !nearby && places.length > 1
-            ? `<div><a class="map-link all" href="${mapUrl(places)}">Show All on Map · ${places.length}</a></div>` : '';
+            ? `<div>${links.join(' ')}</div>` : '';
         const cards = places.map((p, i) => {
             const label = p.place_type === 'community_park' ? 'GoPaw 社区收录 · 宠物准入待核实'
                 : p.precision === 'building' ? '建筑定位 · ' + p.building
@@ -616,7 +623,10 @@
                 <small class="${nearby ? 'nearby-title' : ''}">${escapeHtml(p.reason)}</small>
                 ${p.facility_summary ? `<div class="text-sm">设施与服务 · ${escapeHtml(p.facility_summary)}</div>` : ''}
                 <div class="text-sm">${escapeHtml(p.address || '地址暂缺')}</div>
+                <div class="text-sm">${p.phone ? '电话：' + escapeHtml(p.phone) : '电话资料不足'}</div>
                 <small>${escapeHtml(label)} · ID ${escapeHtml(p.place_id)}</small>
+                ${p.branch_url && p.branch_url === 'https://www.pawsomeisland.com/zh-tw/pages/pet-dining-' + p.place_id.replace('_', '-')
+                    ? '<a class="map-link" target="_blank" rel="noopener noreferrer" href="' + escapeHtml(p.branch_url) + '">来源：Pawsome Island</a>' : ''}
                 <a class="map-link" href="${mapUrl([p])}">Show on Map</a>
                 <button type="button" class="map-link" data-directions-id="${encodeURIComponent(p.place_id)}">Get Directions</button>
             </article>`;
@@ -811,8 +821,8 @@
             }
             // Keep each message's own list, excluding the question's anchor (e.g. a mall).
             const cards = (data.places || []).filter(p => p.place_id !== data.selected_place_id)
-                .map(({place_id, name_zh, name_en, reason, address, precision, building, facility_summary}) =>
-                    ({place_id, name_zh, name_en, reason, address, precision, building, facility_summary}));
+                .map(({place_id, name_zh, name_en, reason, address, phone, branch_url, precision, building, facility_summary}) =>
+                    ({place_id, name_zh, name_en, reason, address, phone, branch_url, precision, building, facility_summary}));
             pushAssistantReply(currentChat, aiReply, data.tool_trace?.at(-1)?.position, cards, data.directions, data.nearby);
         } catch (err) {
             pushAssistantReply(

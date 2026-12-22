@@ -24,6 +24,37 @@ from pawplan.ingestion.geocode import DISTRICT_CENTROIDS
 _CORRECTIONS = json.loads((Path(__file__).resolve().parents[2] /
                            'data/knowledge/district_corrections.json').read_text(encoding='utf-8'))
 
+_PHONES = json.loads((Path(__file__).resolve().parents[2] /
+                      'data/knowledge/phones.json').read_text(encoding='utf-8'))
+_PARK_OFFICES = {'gopaw_park_442': {'identity': 'da3f5cc6cf661d8746bad9d2c7db399752b58d7f47c3512e324c51180def3841', 'phone': '2351 7525（管理处）'}, 'gopaw_park_954': {'identity': '1c9c1ba55ec2c7e753b418d924f4127d6bdd350b847afad0ec7a9f4c7e094565', 'phone': '2553 0742（管理处）'}}
+
+
+def _attach_phone(place):
+    if place.get('phone'):
+        return
+    pid = place['place_id']
+    record = _PHONES['records'].get(pid) or _PARK_OFFICES.get(pid)
+    if record and record['identity'] == source_identity(place):
+        place['phone'] = record['phone']
+        if pid in _PARK_OFFICES:
+            place['phone_source_url'] = 'https://www.lcsd.gov.hk/clpss/tc/webApp/ContactAccessDetails.do?lsb=ALL&type=lsb&value=ALL'
+        else:
+            detail = 'https://www.pawsomeisland.com/zh-tw/pages/pet-dining-' + pid.replace('_', '-')
+            place['branch_url'] = detail
+            if place['phone']:
+                place['phone_source_url'] = detail
+                place['phone_checked'] = _PHONES['checked']
+    else:
+        place['phone'] = None
+
+
+def phone_line(place):
+    if not place.get('phone'):
+        return '电话资料不足'
+    link = place.get('phone_source_url')
+    return '联系电话：' + place['phone'] + (f" · [电话来源]({link})" if link else '')
+
+
 CATEGORIES = {'restaurant': 'restaurants', 'pet_garden': 'parks', 'inclusive_park': 'parks', 'community_park': 'parks',
               'mall': 'malls', 'vet': 'vets', 'dental': 'vets', 'emergency': 'vets', 'groomer': 'groomers'}
 CATEGORY_ALIASES = {'餐厅': 'restaurants', '餐廳': 'restaurants', '公园': 'parks', '公園': 'parks',
@@ -191,6 +222,7 @@ def all_locations(category=None, district=None):
                 bucket.append(target)
     for group in groups:
         del group['_phones']
+        _attach_phone(group)
     return groups
 
 
@@ -303,7 +335,7 @@ def identity_fields(rows, entity):
                 item.update(location)
             else:
                 item.update(source_fields(location))
-            for field in ('place_id', 'latitude', 'longitude', 'coordinate_quality', 'coordinate_source', 'aliases', 'category'):
+            for field in ('branch_url', 'phone', 'phone_source_url', 'phone_checked', 'place_id', 'latitude', 'longitude', 'coordinate_quality', 'coordinate_source', 'aliases', 'category'):
                 if field in location:
                     item[field] = location[field]
         result.append(item)

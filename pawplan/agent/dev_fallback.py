@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 
+from pawplan.database.locations import phone_line
 from pawplan.agent.intent import (
     classify_intent,
     complementary_place_type,
@@ -221,6 +222,7 @@ def _format_parks(result, district, header):
         lines.append(f"{i}. **{name}**{en} — {kind}")
         lines.append(f"   地区：{p.get('district') or district}")
         lines.append(f"   地址：{addr}")
+        lines.append("   " + phone_line(p))
         lines.append(f"   开放：{hours}")
         lines.append(
             f"   来源：[{source}]({p['source_url']})（核实日期 {p['last_verified_at']}）"
@@ -241,6 +243,9 @@ def _format_restaurant_block(restaurants: list[dict], district: str, offset=0) -
         lines.append(f"{i}. **{name}**")
         lines.append(f"   地区：{r.get('district') or district}")
         lines.append(f"   地址：{r['address']}")
+        lines.append("   " + phone_line(r))
+        if r.get("branch_url") and not r.get("phone_source_url"):
+            lines.append(f"   [来源：Pawsome Island 分店详情]({r['branch_url']})")
         if r.get("licence_no"):
             lines.append(f"   牌照编号：{r['licence_no']}")
         label = r.get("cuisine_label_zh")
@@ -350,14 +355,12 @@ def _answer_complementary_places(
         if en and en != name:
             name = f"{name} / {en}"
         addr = p.get("address") or "地址待补充"
-        phone = p.get("phone") or ""
         url = p.get("source_url") or ""
         tier = p.get("evidence_tier")
         src = p.get("source_name") or ""
         lines.append(f"{i}. {name}")
         lines.append(f"   类型：{p.get('place_type')}｜地址：{addr}")
-        if phone:
-            lines.append(f"   电话：{phone}")
+        lines.append("   " + phone_line(p))
         if src:
             tier_label = f"｜证据层级 Tier {tier}" if tier else ""
             lines.append(f"   来源类型：{src}{tier_label}")

@@ -24,7 +24,7 @@ def import_parks(staging_path: Path, replace: bool = True) -> int:
             if r["latitude"] is not None and r["longitude"] is not None
         }
         if replace:
-            conn.execute("DELETE FROM parks")
+            conn.execute("DELETE FROM parks WHERE park_type != 'community_park'")
         for row in rows:
             # Also accept older staging files without restoring bulk PDF/JSON links.
             row = {**row, "source_url": park_source_url(row["district"], row["park_type"])}

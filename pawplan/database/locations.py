@@ -13,6 +13,7 @@ from pathlib import Path
 
 from pawplan.semantic import fold, semantic_intent, park_features, semantic_ranker
 from pawplan.database.db import get_connection
+from pawplan.database.map_catalog import apply_catalog, load_catalog
 from pawplan.database.landmarks import PARK_POINTS, SUSPECT_PARK_POINTS, distance_reference
 from pawplan.normalize import normalize_district, detect_district_in_text
 from pawplan.sources import apply_source_metadata, compact, place_source_order, source_fields, source_identity
@@ -23,7 +24,7 @@ from pawplan.ingestion.geocode import DISTRICT_CENTROIDS
 _CORRECTIONS = json.loads((Path(__file__).resolve().parents[2] /
                            'data/knowledge/district_corrections.json').read_text(encoding='utf-8'))
 
-CATEGORIES = {'restaurant': 'restaurants', 'pet_garden': 'parks', 'inclusive_park': 'parks',
+CATEGORIES = {'restaurant': 'restaurants', 'pet_garden': 'parks', 'inclusive_park': 'parks', 'community_park': 'parks',
               'mall': 'malls', 'vet': 'vets', 'dental': 'vets', 'emergency': 'vets', 'groomer': 'groomers'}
 CATEGORY_ALIASES = {'餐厅': 'restaurants', '餐廳': 'restaurants', '公园': 'parks', '公園': 'parks',
                     '商场': 'malls', '商場': 'malls', 'clinic': 'vets', '诊所': 'vets',
@@ -90,6 +91,7 @@ def _source_rows(conn, table, category, district):
 def all_locations(category=None, district=None):
     conn = get_connection()
     try:
+        catalog = load_catalog(conn)
         reviewed_aliases = {}
         try:
             for alias in conn.execute('SELECT entity_type,source_id,alias,identity_key FROM location_aliases'):
@@ -101,7 +103,10 @@ def all_locations(category=None, district=None):
         for table, key, entity in [('restaurants', 'restaurant_id', 'restaurant'), ('parks', 'park_id', 'park'), ('places', 'place_id', 'place')]:
             if category and table != (category if category in ('restaurants', 'parks') else 'places'):
                 continue
-            raw = _source_rows(conn, table, category, district)
+            # Resolve directory aliases before district filtering, including
+            # records with a wrong district in the original directory.
+            scope = None if table == 'places' and catalog[1] else district
+            raw = _source_rows(conn, table, category, scope)
             if entity != 'park':
                 raw = apply_source_metadata(conn, entity, raw)
             for record in raw:
@@ -111,12 +116,15 @@ def all_locations(category=None, district=None):
                 if r.get('source_status') == 'unverified':
                     continue
                 kind = 'restaurant' if entity == 'restaurant' else r.get('park_type') or r.get('place_type')
+                if kind == 'community_park':
+                    r.update(source_name='GoPaw', evidence_tier=3, source_scope='directory_listing',
+                             source_note='GoPaw 社区收录，宠物准入及活动范围待核实。')
                 identity = source_identity(r)
                 correction = _CORRECTIONS.get(r[key])
                 if correction and correction['identity'] == identity:
                     r['origin_district'] = r['district']
                     r['district'] = correction['district']
-                if district and r['district'] != district:
+                if scope and r['district'] != scope:
                     continue
                 lat, lon, quality = coordinates(r)
                 if entity == 'park':
@@ -140,6 +148,9 @@ def all_locations(category=None, district=None):
                              'source_ids': [r[key]]})
     finally:
         conn.close()
+    rows = apply_catalog(rows, catalog)
+    if district:
+        rows = [r for r in rows if r["district"] == district]
     # Safe exact entity resolution only. Do not merge branches by name/district.
     groups = []
     seen_ids = set()
@@ -163,7 +174,7 @@ def all_locations(category=None, district=None):
         # An alias shared by two conflicting records is not enough to pick one.
         if len(compatible) == 1:
             target = compatible[0]
-            target['source_ids'].append(row['place_id'])
+            target['source_ids'].extend(row['source_ids'])
             target['aliases'] = list(dict.fromkeys(target['aliases'] + row['aliases']))
             target.setdefault('place_types', [target['place_type']])
             if row['place_type'] not in target['place_types']:
@@ -199,7 +210,7 @@ def search_locations(query='', category=None, district=None, limit=20, offset=0,
     raw_category = fold(category or '').strip()
     category = category_name(category)
     subtype = {'dog park': 'pet_garden', '狗公园': 'pet_garden', 'pet garden': 'pet_garden',
-               'pet_garden': 'pet_garden', 'inclusive_park': 'inclusive_park',
+               'pet_garden': 'pet_garden', 'inclusive_park': 'inclusive_park', 'community_park': 'community_park',
                '宠物共享公园': 'inclusive_park'}.get(raw_category)
     empty = {'count': 0, 'total_count': 0, 'places': [], 'has_more': False}
     if category and category not in set(CATEGORIES.values()):
@@ -235,13 +246,13 @@ def search_locations(query='', category=None, district=None, limit=20, offset=0,
         if features and not features.issubset(park_features(r)):
             continue
         if bbox or origin:
-            reference = distance_reference(r) if origin and not bbox else r
+            reference = distance_reference(r)
             if not reference or reference['latitude'] is None:
                 missing += 1
                 continue
             if bbox:
                 south, west, north, east = bbox
-                if not (south <= r['latitude'] <= north and west <= r['longitude'] <= east):
+                if not (south <= reference['latitude'] <= north and west <= reference['longitude'] <= east):
                     continue
             if origin:
                 distance = distance_km(origin, (reference['latitude'], reference['longitude']))
@@ -271,8 +282,9 @@ def search_locations(query='', category=None, district=None, limit=20, offset=0,
     if inferred and any(score == 3 for score, _ in matches):
         matches = [(score, r) for score, r in matches if score == 3]
     total = len(matches)
-    return {'count': len(matches[offset:offset+limit]), 'total_count': total,
-            'places': [r for _, r in matches[offset:offset+limit]], 'has_more': offset+limit < total,
+    page = matches[offset:None if limit is None else offset + limit]
+    return {'count': len(page), 'total_count': total,
+            'places': [r for _, r in page], 'has_more': offset + len(page) < total,
             'missing_coordinates': missing, 'category': category, 'features': sorted(features),
             'retrieval': 'lsa+sql' if inferred else 'lexical+sql'}
 
@@ -291,7 +303,8 @@ def identity_fields(rows, entity):
                 item.update(location)
             else:
                 item.update(source_fields(location))
-            for field in ('place_id', 'latitude', 'longitude', 'coordinate_quality', 'aliases', 'category'):
-                item[field] = location[field]
+            for field in ('place_id', 'latitude', 'longitude', 'coordinate_quality', 'coordinate_source', 'aliases', 'category'):
+                if field in location:
+                    item[field] = location[field]
         result.append(item)
     return result

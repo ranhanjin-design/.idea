@@ -10,7 +10,7 @@ def search_parks(
     require_dog_latrine: bool = False,
     limit: int = MAX_RESULTS,
 ) -> dict:
-    """Search LCSD pet gardens / inclusive parks. Parameterized only."""
+    """Search official park types and separately labeled community listings."""
     limit = max(1, min(int(limit), MAX_RESULTS))
     district_norm = normalize_district(district) or district
     type_norm = None
@@ -35,7 +35,7 @@ def search_parks(
 
     clauses = ["district = :district"]
     params: dict = {"district": district_norm}
-    if type_norm in {"pet_garden", "inclusive_park"}:
+    if type_norm in {"pet_garden", "inclusive_park", "community_park"}:
         clauses.append("park_type = :park_type")
         params["park_type"] = type_norm
     if require_dog_latrine:
@@ -49,7 +49,7 @@ def search_parks(
     FROM parks
     WHERE {' AND '.join(clauses)}
     ORDER BY
-      CASE park_type WHEN 'pet_garden' THEN 0 ELSE 1 END,
+      CASE park_type WHEN 'pet_garden' THEN 0 WHEN 'inclusive_park' THEN 1 ELSE 2 END,
       name_en ASC, park_id ASC
     """
 
@@ -91,7 +91,7 @@ def search_parks(
         "total_count": len(rows),
         "type_counts": {
             kind: sum(row["park_type"] == kind for row in rows)
-            for kind in ("pet_garden", "inclusive_park")
+            for kind in ("pet_garden", "inclusive_park", "community_park")
         },
         "has_more": len(rows) > len(parks),
         "count": len(parks),

@@ -208,25 +208,27 @@ def _format_parks(result, district, header):
     type_label = {
         "pet_garden": "宠物公园",
         "inclusive_park": "宠物共享公园",
+        "community_park": "GoPaw 社区收录，宠物准入待核实",
     }
     lines = [header, ""]
     for i, p in enumerate(result["parks"], result["offset"] + 1):
         name = p["name_zh"] or p["name_en"] or p["park_id"]
         en = f"（{p['name_en']}）" if p.get("name_en") and p["name_en"] != name else ""
         kind = type_label.get(p["park_type"], p["park_type"])
-        addr = p.get("address") or "地址见康文署资料"
+        source = "GoPaw 社区资料" if p["park_type"] == "community_park" else "康文署官方场地资料"
+        addr = p.get("address") or "地址未收录"
         hours = p.get("opening_hours") or "开放时间未收录"
         lines.append(f"{i}. **{name}**{en} — {kind}")
         lines.append(f"   地区：{p.get('district') or district}")
         lines.append(f"   地址：{addr}")
         lines.append(f"   开放：{hours}")
         lines.append(
-            f"   来源：[康文署官方场地资料]({p['source_url']})（核实日期 {p['last_verified_at']}）"
+            f"   来源：[{source}]({p['source_url']})（核实日期 {p['last_verified_at']}）"
         )
     lines.append("")
     lines.append(
         "宠物公园通常有围栏；宠物共享公园一般须牵绳。"
-        "资料来自康文署公开名单，出发前请再确认场规。"
+        "请按指定范围活动，出发前请再确认场规。"
     )
     return "\n".join(lines)
 

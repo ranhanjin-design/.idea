@@ -109,7 +109,7 @@ class ParkSourceIntegrationTests(unittest.TestCase):
     def test_every_stored_park_is_on_its_exact_official_source_page(self):
         conn = get_connection()
         try:
-            rows = conn.execute("SELECT * FROM parks").fetchall()
+            rows = conn.execute("SELECT * FROM parks WHERE park_type != 'community_park'").fetchall()
         finally:
             conn.close()
         pages = {p["source_url"]: p for p in self.manifest["pages"]}
@@ -139,6 +139,11 @@ class ParkSourceIntegrationTests(unittest.TestCase):
             items = res.json()["items"]
             self.assertGreater(len(items), 0)
             for item in items:
+                if item["place_type"] == "community_park":
+                    self.assertEqual(item["source_name"], "GoPaw")
+                    self.assertEqual(item["evidence_tier"], 3)
+                    self.assertEqual(urlsplit(item["source_url"]).hostname, "gopaw.io")
+                    continue
                 self.assertEqual(pages[item["source_url"]]["district"], district)
                 self.assertIn(item["name_zh"], pages[item["source_url"]]["venues"])
 

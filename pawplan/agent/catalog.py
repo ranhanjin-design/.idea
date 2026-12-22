@@ -79,8 +79,9 @@ def page(tool, args, start=0, size=CHAT_PAGE, question=""):
 def summary(result):
     total = result["total_count"]
     counts = result.get("type_counts")
-    kinds = (f"（宠物公园 {counts['pet_garden']} 个，宠物共享公园 {counts['inclusive_park']} 个）"
-             if counts else "")
+    kinds = (f"（宠物公园 {counts['pet_garden']} 个，宠物共享公园 {counts['inclusive_park']} 个"
+             + (f"，GoPaw 待核实 {counts['community_park']} 个" if counts.get('community_park') else "")
+             + "）" if counts else "")
     start = result["offset"]
     span = str(start + 1) if result["count"] == 1 else f"{start+1}–{start+result['count']}"
     hint = " 可回复「下一页」继续查看。" if result["has_more"] else ""

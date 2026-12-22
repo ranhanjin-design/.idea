@@ -4,14 +4,14 @@
   "restaurant_district_count": 19,
   "restaurants_added": 0,
   "restaurants_unlisted": 9,
-  "place_count": 674,
+  "place_count": 677,
   "afcd_matched_place_rows": 136,
   "afcd_matched_clinics": 90,
   "provider_matched_place_rows": 189,
   "place_sources": {
     "venue_official": 116,
     "AFCD": 136,
-    "GoPaw": 132,
+    "GoPaw": 135,
     "dogdoghk": 34,
     "petcircle": 229,
     "mall_official": 27
@@ -5539,7 +5539,7 @@
     {
       "entity_type": "place",
       "entity_id": "gopaw_groomer_477",
-      "identity_key": "f5a34305c5610a12b5bc92a702eaacd77e1b9e63f9edf945dd3ce030ca6aec40",
+      "identity_key": "eba0753f171f7d40bd2e78d44748dfe80d6d7ff35644fcda543ccf4670d93bc6",
       "metadata": {
         "source_url": "https://dogroom.hk/",
         "source_name": "venue_official",
@@ -6017,7 +6017,7 @@
     {
       "entity_type": "place",
       "entity_id": "gopaw_groomer_482",
-      "identity_key": "a4b53475342bc2e2108ce4cd2607e3c83998da8983b5e05e869aae29a11ec38d",
+      "identity_key": "30aa9466a937f8a5d3eb2c0d60b502b1741cc612ba3e5d039e42087e0fd9d8cd",
       "metadata": {
         "source_url": "https://gopaw.io/venues/482-furry-planet-",
         "source_name": "GoPaw",
@@ -8541,7 +8541,7 @@
     {
       "entity_type": "place",
       "entity_id": "gopaw_groomer_2637",
-      "identity_key": "259182d03cc083a9d31b1db975d02ad4d4c0f99c74c93eab8ada1b3043549834",
+      "identity_key": "5b0a3590382c604fd64355672d92c891dd84486271e8cfd52d7cb7d973ea61ec",
       "metadata": {
         "source_url": "https://gopaw.io/venues/2637-ricky-the-pet",
         "source_name": "GoPaw",
@@ -11877,7 +11877,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-014",
-      "identity_key": "cab85585bf33f4ff8d2628e018703c24f7dc5c612640e5069d992861939900c9",
+      "identity_key": "23ed6bc30315e6bcbe07ea0d1aceb9d0ff63336dab49e26e2d0a23f493d20cf3",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-014",
         "source_name": "petcircle",
@@ -11945,7 +11945,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-018",
-      "identity_key": "d4354bd00238d7afbe651dca70dcf4b03ac4ab966b73157fa91703d9e509ac5f",
+      "identity_key": "60be4e29adb3ca6117bb819aca7ba16b0a9a1d9fc8f828aec5352e165097a407",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-018",
         "source_name": "petcircle",
@@ -12220,7 +12220,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-040",
-      "identity_key": "435439b67830ae6923924b3e973e500c0ee94ca468cf5eaa7e55ad8a92fe3aac",
+      "identity_key": "f4c674f127ffb39c880b5a6c2368e7ed03a594f4830f94924b1bee7bb8d0d374",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-040",
         "source_name": "petcircle",
@@ -12306,7 +12306,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-045",
-      "identity_key": "b13fa88758a02dcf2d2cda7c2e7c168694cb2338ef9dd377f91fea5ae83d5dd6",
+      "identity_key": "3b6c6b12c2d7931da3ac0a4bfa47f6dd77291ff15f909626bdc7123463004c58",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-045",
         "source_name": "petcircle",
@@ -12323,7 +12323,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-046",
-      "identity_key": "0207b35813a9dee8487f2ca8e2712398c0693bcfb5885d3fdf5bb91e1bce994a",
+      "identity_key": "124683a100b005e8bc2c06af9a1e06ce09f5b10b01b3b360f6a03d16d288f8b2",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-046",
         "source_name": "petcircle",
@@ -12718,7 +12718,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-071",
-      "identity_key": "328e00379fa555bf8b730600961429a768ecc332d8f54d8f4806a10363470d13",
+      "identity_key": "da430ea2185b9ace99ddae4da347304af44f357c59be7d8edcb51a15819eac8a",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-071",
         "source_name": "petcircle",
@@ -12769,7 +12769,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-074",
-      "identity_key": "958bcfe98ee8b083445b1886af3419c05cb2d8785068da2f3fea99d6a963c218",
+      "identity_key": "08c35f5b30d6b79e54ec5e64067d9351f0ba314a730bebe82e19bec8f682e173",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-074",
         "source_name": "petcircle",
@@ -12803,7 +12803,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-076",
-      "identity_key": "dac5f064d5c6b94373b1a169242b797e30c0360798672f6b3243df0fa255d6c9",
+      "identity_key": "68963aa6f26fed154fe20954ae535014c36209ddceaa1a10ea8f129a7dd673db",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-076",
         "source_name": "petcircle",
@@ -12871,7 +12871,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-080",
-      "identity_key": "a75066b41321825e690c349747cbfffcf5650f1f37f1b7f2e3c369565f9715f5",
+      "identity_key": "69167f8005505e2489c5aaf42fe5afc3eeb9680a362dbb8b385a2f140d38fa69",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-080",
         "source_name": "petcircle",
@@ -12956,7 +12956,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-085",
-      "identity_key": "801e444ffc79479754483856ce23f3bd946d113a58c39f7c11c19f99895ef073",
+      "identity_key": "b75d344e25c065c6de25d05f42f1d986ccfa53ff556b982a5e0e42ec70e53028",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-085",
         "source_name": "petcircle",
@@ -12973,7 +12973,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-086",
-      "identity_key": "53fbe20e3b57268b16a4002eed1ae699b15e7664eae5b36ce749288411728598",
+      "identity_key": "8c22b82a63ccb2bdacdc3ec74d4590a9868e50ae6e24d75f18a6e7143aef2a62",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-086",
         "source_name": "petcircle",
@@ -13075,7 +13075,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-092",
-      "identity_key": "bbd6c6c4303275bf6e57779291c687351f7d6f72ca816054eee4e0f4b8b5bcb0",
+      "identity_key": "a7e74906aae92596e677d7c9296c5ca9cf957eda28a9ba853cc4eebac7712e04",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-092",
         "source_name": "petcircle",
@@ -13092,7 +13092,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-093",
-      "identity_key": "655cf0f8877551164d3e5837eaaa1a59fe81a996d83294a5894e414c69b95dd4",
+      "identity_key": "8397ca241dad2b41dea442522491d9f1f28a2d8da56f4e289be96ff4b04fc937",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-093",
         "source_name": "petcircle",
@@ -13143,7 +13143,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-096",
-      "identity_key": "7883349fe4e4a086405e1d3927669ec7826b48bada72323c586b5b7922fbdd11",
+      "identity_key": "ceba19dffc0c8274a78d87cb8be8d39a1732397944d349118c17b5f7aa9fb31f",
       "metadata": {
         "source_url": "http://www.hkpetdiary.com/",
         "source_name": "venue_official",
@@ -13161,7 +13161,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-097",
-      "identity_key": "081f452a382a21faadaefd1128c8e0697bb65b960db6ef9dc3e0361d6e732494",
+      "identity_key": "ff270e706642072b68a8c30af95a1210700d090d07f20e0f5a268341c1a900fb",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-097",
         "source_name": "petcircle",
@@ -13214,7 +13214,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-100",
-      "identity_key": "1602884c40a920084cc48d8df3afc3b9e533828ad30c551fad001e327848f175",
+      "identity_key": "fa7ad7951ea6ce071f01a6aef5c53b6f6b2f7801b927f7eeeed290fecfa70dba",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-100",
         "source_name": "petcircle",
@@ -13265,7 +13265,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-103",
-      "identity_key": "aee183fee8d6945594f400b42a3a19e2e41263f0955287606f14058630dca205",
+      "identity_key": "8af652e15221f2ab27c7ddcd7adacd9a060d324ed92d8d883d8ff9a14086c0a6",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-103",
         "source_name": "petcircle",
@@ -13401,7 +13401,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-111",
-      "identity_key": "91e69d479a5405be2c779d34be02689d98a1995262d491db6c245adab21d6502",
+      "identity_key": "43d162fe2897063ddffb8a1aea978711324d6c0619b655a0b88dae6ce654d1e8",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-111",
         "source_name": "petcircle",
@@ -13418,7 +13418,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-112",
-      "identity_key": "2028db6226682aee9a4d45e777b5d0c6e98c0b9d60345df2f0b93053982c2e2b",
+      "identity_key": "e29a327516fd730cc7e6a6a21f3681da4bee8917541b01d9f53461d9a79def2c",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-112",
         "source_name": "petcircle",
@@ -13554,7 +13554,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-120",
-      "identity_key": "f8060515b4e1dd9b3ea6cbf1771eb5bd680d53dda96c96e94734af1551ba252f",
+      "identity_key": "05157e011dfff78e826f16a393b7906d65fd41aaf2858826bec29b6a7088248c",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-120",
         "source_name": "petcircle",
@@ -13588,7 +13588,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-122",
-      "identity_key": "c4cd7bab0366ee75bb098c2759c29ec04227707a49307767295c3d0f30043c41",
+      "identity_key": "40a532c5fd0a94ffca1937fd660959b8b143a13d37a0786f03e5f442e0c90ebc",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-122",
         "source_name": "petcircle",
@@ -13605,7 +13605,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-123",
-      "identity_key": "94fd66d3d9b5676471547d0c528d0afd4de294a22ad8d0ff14bc37cfd12a2a4d",
+      "identity_key": "613d30f7660e7e9343143db3e2aee0d0f43818990e530e1b1fba1120657ca828",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-123",
         "source_name": "petcircle",
@@ -13743,7 +13743,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-131",
-      "identity_key": "3877baa68fc4ce1fc5a4ef322e63b4b4a7a5b5f93b72510cf9756227717ffa9c",
+      "identity_key": "dabb878f614bcb36a9b4257a34d033efc87b47ae4cb07d502255dcfc3696b50a",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-131",
         "source_name": "petcircle",
@@ -13794,7 +13794,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-134",
-      "identity_key": "e31a3113dcd0097f5b9ae65e93bd3ff468ae52ad54d953d1225bee36224f79da",
+      "identity_key": "819ec3c6df413ca03f5261e6480d0c78a6b78bf79e15999329428c0b47708ca0",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-134",
         "source_name": "petcircle",
@@ -13896,7 +13896,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-140",
-      "identity_key": "109edc0f9853868d8d0bf0a25eb955d8e525549d37311fc677afaadbadf7b92a",
+      "identity_key": "c3c22ac2824c99f030d700a04e647abbc8304d73f28c110734cd805a14e43914",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-140",
         "source_name": "petcircle",
@@ -13930,7 +13930,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-142",
-      "identity_key": "dbe794ad6a971394d1f8a2fe04e7a73579c6de5371e2c18e4395372763b8812f",
+      "identity_key": "aa52e76685776f5845a6c67dba2f48cd45a5d2a4c13604451c34daad8231d426",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-142",
         "source_name": "petcircle",
@@ -14015,7 +14015,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-147",
-      "identity_key": "8fe863dcf2729dfbb35957f0f907c3d89814538e8582bf3c8d247d2fbfc069ba",
+      "identity_key": "f920f6c6a90e027da8abcd6641f32e0b3499a2690868ed7f12208c771e1c60fa",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-147",
         "source_name": "petcircle",
@@ -14049,7 +14049,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-149",
-      "identity_key": "aefe66d477301f86c5f2a33e2b79997ff19323c9948f646a9058c75ee372b8df",
+      "identity_key": "72ac66d327df1248699f792b9bf73107c89bcd80b3ba2fc66629b13314610e2b",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-149",
         "source_name": "petcircle",
@@ -14238,7 +14238,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-160",
-      "identity_key": "3f21b7d9e1d2c8a1d3133e688599322970e7f53bcdac83accf223d1308a38d46",
+      "identity_key": "77d6befe74b2786f4289e8a215595e4497810d0d05637e3f01ba047c2c9f0c8b",
       "metadata": {
         "source_url": "http://waku-pet.com/",
         "source_name": "venue_official",
@@ -14307,7 +14307,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-164",
-      "identity_key": "a16e0bc0a40eb921aee99d1e6afa0e82b627d21ef4523ef12d50bcda12f4ae98",
+      "identity_key": "27114dae64be65fb228508c4313dc942168dc53611ca3caac81088eb430d4bdf",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-164",
         "source_name": "petcircle",
@@ -14478,7 +14478,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-174",
-      "identity_key": "1f4f471ac6625008e6f8d10191364d9a0ed6000cbcef83ae68dcaca6ee8b35e4",
+      "identity_key": "52754a01b8f527cca5a6f9dce4dccd63cc2314fd094a63a55c661c8446b63614",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-174",
         "source_name": "petcircle",
@@ -14563,7 +14563,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-179",
-      "identity_key": "bfdcb56b5919c82cef765c302e3ed60c6fd7d0c8bf41015ce86b5c7c0098e3e1",
+      "identity_key": "b76608f5023180139779bcb19a43f6e51172e0bb0d421396de88cf6db750869a",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-179",
         "source_name": "petcircle",
@@ -14580,7 +14580,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-180",
-      "identity_key": "abb054ce6f604584d0000028332ee123c217ab3a7b0bd83ce71d256e215ae960",
+      "identity_key": "97dd5cf6bb0375f7cdd49fd3adad841ec1254311b5a8e5e85cf4ab7cb9b3fdf2",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-180",
         "source_name": "petcircle",
@@ -14631,7 +14631,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-183",
-      "identity_key": "0dba20513a75fc1441fecd8e9902257997f465de2db5abab9754081376ea56af",
+      "identity_key": "8b10e7f580ecfb54b776dc4961e8c28fde2c85b9e61259e0e727d96719cd3d51",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-183",
         "source_name": "petcircle",
@@ -14683,7 +14683,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-186",
-      "identity_key": "c6893dfbd06ec8e74400cc04c7c677944ff126d0a9cca9727afee829287e1d30",
+      "identity_key": "859a28c74c8bfbffd16cb5ade7ae4c762ee11098492251690cfa7dd599e5c363",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-186",
         "source_name": "petcircle",
@@ -14700,7 +14700,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-187",
-      "identity_key": "58b1cd0d15352d118c12f6d578c6a8a496394424c3578578e361e6315bff8b80",
+      "identity_key": "c0a0822ef095a389f014ce6bf6f122eb87534ac7b4d69b9f439eb099e5559d1f",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-187",
         "source_name": "petcircle",
@@ -14717,7 +14717,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-188",
-      "identity_key": "9cef5bda66c9de1577b26acb0364438dc46b9181d9a1aa4d4716850a8e2dd87a",
+      "identity_key": "9676d569043817d499f4f3574a8c74ab68071e417f1920b59b4637e99d550620",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-188",
         "source_name": "petcircle",
@@ -14768,7 +14768,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-191",
-      "identity_key": "f3f55acee117e0d4e1d5b4ad1cbfdfbed3d80cf12809a2317825d44f2b9ce03b",
+      "identity_key": "2a4c88a4e3213d778171b19a5bf780123b09dbd983b73eb0ac78ee11bdd46bb4",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-191",
         "source_name": "petcircle",
@@ -14785,7 +14785,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-192",
-      "identity_key": "449fde5432cd232a5e58293f3de40e44bec8c507ad2f81b9ab48a85dc363a99e",
+      "identity_key": "4d8d3186b84544b22879404ccdfce9950ef9dd58df6a6acf4559b0828929aaff",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-192",
         "source_name": "petcircle",
@@ -14819,7 +14819,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-194",
-      "identity_key": "1a9936f173e61b47c15bfac2974c66a80e8519a5eed4f56126d7289b10f8a4ce",
+      "identity_key": "566980f0e92efe147b5e00346db77c5069b8ff3668f39d9d58b09e16292be289",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-194",
         "source_name": "petcircle",
@@ -15108,7 +15108,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-212",
-      "identity_key": "a74cddd7d54d8a3f52967f8e66486a2124c9ab1cb67fc22bdaff1abcb63e8864",
+      "identity_key": "e8d0cc5fdb53f585ce05d442569e455c8179c3a15cf73b4da676658e9492cd4b",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-212",
         "source_name": "petcircle",
@@ -15176,7 +15176,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-216",
-      "identity_key": "b8a0c4e9d1ccd7dca0075f9156fa15f269534187dc16a895ff7723ec5eaf6a46",
+      "identity_key": "231543be5a9dc15bc920ab5e157787eb4d7fda16de63986ef766a0661ef40d15",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-216",
         "source_name": "petcircle",
@@ -15210,7 +15210,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-218",
-      "identity_key": "8d69f698f470b9aeee09772d02a07f782091f20bf02c8cc2800adcdaeb96681a",
+      "identity_key": "65a4350eaf6408edaa8e1da085f0b7a0789c3caabaa98f0c1b9bbdb43ea4031d",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-218",
         "source_name": "petcircle",
@@ -15295,7 +15295,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-223",
-      "identity_key": "7d591ccb1772aac2bb8394cb9e5b9f8ad5dab610b991e0b66e3de225630d081c",
+      "identity_key": "38b8fc2ddf09037b2b88b4c6677298e17c203a2d9a496d0fa7bd31c8486e4495",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-223",
         "source_name": "petcircle",
@@ -15482,7 +15482,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-234",
-      "identity_key": "c6ec3ba07fd0faa75cf2bc37699432b4aba25a00c49664f4b7ad05ba7eb58834",
+      "identity_key": "3435737bd05ec6b37bcc8fc4d5c77e95ad0ac22acf7184a37904abea6dd8cdb5",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-234",
         "source_name": "petcircle",
@@ -15516,7 +15516,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-236",
-      "identity_key": "71f767a5f4e0b0f7d7b7a2740e92f94afb7a3036dadb37d444d0e1a1aa6f38fa",
+      "identity_key": "4050f4baa5d29b56233cb92f62cc2c19195e0f0caef614d1178d9c61e654bde5",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-236",
         "source_name": "petcircle",
@@ -15705,7 +15705,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-247",
-      "identity_key": "35d5ee189c1263312c0fe9eafd18421a6bf67666fc77a4aa2cfb3a6610c50501",
+      "identity_key": "e9d0120dd7fe43aa2ebe1a527de6189f1d539f6fc6cb3d6140dfd449a335b178",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-247",
         "source_name": "petcircle",
@@ -15910,7 +15910,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-260",
-      "identity_key": "7c6ff9e0a909f21fc2ae4833c477ce803f40fb680eba3a51931f5fa443028b31",
+      "identity_key": "a25c3d7df73a1daae37c3805a9430cba3a6be3722623a86b12459a6c548d7f9e",
       "metadata": {
         "source_url": "http://www.jorgepets.com/chinese.html",
         "source_name": "venue_official",
@@ -15945,7 +15945,7 @@
     {
       "entity_type": "place",
       "entity_id": "petcircle_grm-262",
-      "identity_key": "55e3b87548cce468187e4b07e85b7b9f07007e6b733a4591d78cea602d0470a0",
+      "identity_key": "04eb4eac13e9be53b96a9541a5d9f41408f1a213f5c4d2cf839610d43bfd93ff",
       "metadata": {
         "source_url": "https://petcircle-hk.vercel.app/businesses/grm-262",
         "source_name": "petcircle",
@@ -30332,6 +30332,51 @@
         "source_note": "食环署获准许狗只进入的食肆名单；请按该店守则到访。",
         "source_detail_url": null,
         "source_last_verified_at": "2026-11-01T16:27:44.975906+00:00"
+      }
+    },
+    {
+      "entity_type": "place",
+      "entity_id": "gopaw_groomer_2648",
+      "identity_key": "a2c7d29a65fdec9a6e3a38ca8daffff7c77e95195d832f5c4848d081b7e34104",
+      "metadata": {
+        "source_url": "https://gopaw.io/venues#id=2648",
+        "source_name": "GoPaw",
+        "origin_source_name": "GoPaw",
+        "evidence_tier": 3,
+        "source_scope": "directory_listing",
+        "source_status": "community",
+        "source_note": "GoPaw 美容目录，服务请向店家确认。",
+        "source_last_verified_at": "2026-12-22"
+      }
+    },
+    {
+      "entity_type": "place",
+      "entity_id": "gopaw_groomer_1671",
+      "identity_key": "5ff898bce32d7338206ea94814591e27f5ed7db1b342085acf917b98093d588c",
+      "metadata": {
+        "source_url": "https://gopaw.io/venues#id=1671",
+        "source_name": "GoPaw",
+        "origin_source_name": "GoPaw",
+        "evidence_tier": 3,
+        "source_scope": "directory_listing",
+        "source_status": "community",
+        "source_note": "GoPaw 美容目录，服务请向店家确认。",
+        "source_last_verified_at": "2026-12-22"
+      }
+    },
+    {
+      "entity_type": "place",
+      "entity_id": "gopaw_groomer_1659",
+      "identity_key": "ef443417b2bfa857969efea5299902e4ffb26b521c0f0fab97f1ab67ecbb2b3d",
+      "metadata": {
+        "source_url": "https://gopaw.io/venues#id=1659",
+        "source_name": "GoPaw",
+        "origin_source_name": "GoPaw",
+        "evidence_tier": 3,
+        "source_scope": "directory_listing",
+        "source_status": "community",
+        "source_note": "GoPaw 美容目录，服务请向店家确认。",
+        "source_last_verified_at": "2026-12-22"
       }
     }
   ]

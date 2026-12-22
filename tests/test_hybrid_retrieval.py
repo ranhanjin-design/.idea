@@ -144,19 +144,19 @@ class HybridRetrievalTests(unittest.TestCase):
         self.assertLessEqual(max(distances), 1)
         self.assertTrue(all(p['category'] == 'vets' and p['place_id'] != center for p in data['places']))
         self.assertIn('直线', data['reply'])
-        self.assertIn('缺少可靠', self.ask('附近有什么公园？', 'fehd_2297808376')['reply'])
+        self.assertIn('缺少可靠', self.ask('附近有什么公园？', 'fehd_3711800042')['reply'])
         self.assertEqual(self.client.get('/api/locations?radius_km=2').status_code, 422)
         self.assertEqual(self.client.get('/api/locations?center_id=missing').status_code, 404)
-        self.assertEqual(self.client.get('/api/locations?center_id=fehd_2297808376').status_code, 422)
+        self.assertEqual(self.client.get('/api/locations?center_id=fehd_3711800042').status_code, 422)
         restaurants = self.ask('附近有什么餐厅？', center)['places']
         self.assertTrue(restaurants)
         for row in restaurants:
-            self.assertNotEqual(row['place_id'], 'fehd_2297808376')
+            self.assertNotEqual(row['place_id'], 'fehd_3711800042')
             self.assertIn(row['precision'], {'building', 'stored_location'})
             self.assertLessEqual(row['distance_km'], 3)
             if row['precision'] == 'building':
                 self.assertIsNone(row['latitude'])
-                self.assertIn('als.gov.hk', row['coordinate_source'])
+                self.assertTrue(row['coordinate_source'].startswith(('https://www.als.gov.hk/', 'https://www.map.gov.hk/')))
                 self.assertIn('建筑', row['reason'])
 
     def test_phase_scope_and_rejected_placeholder_coordinates(self):

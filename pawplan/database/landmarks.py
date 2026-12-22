@@ -10,6 +10,8 @@ _BUILDINGS = {pid: building for building in LANDMARKS.values() for pid in buildi
 
 
 def building_for(place):
+    if building := place.get('map_building'):
+        return building if building['identity_key'] == source_identity(place) else None
     building = _BUILDINGS.get(place['place_id'])
     if building and building['identities'][place['place_id']] == source_identity(place):
         return building

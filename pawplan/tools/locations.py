@@ -71,6 +71,8 @@ def _name(p):
 
 def _source(p):
     date = p.get('last_verified_at') or '未提供'
+    if p.get('place_type') == 'community_park':
+        return f"[GoPaw 社区资料]({p['source_url']})（收录日期 {date}），宠物准入及范围待核实"
     return f"来源 [地点资料]({p['source_url']})（核实日期 {date}）" if p.get('source_url') else '来源资料不足'
 
 
@@ -355,7 +357,8 @@ def _location_answer(p, text, trace):
     if p['category'] == 'malls' and (DINING.search(text) or detect_cuisine_in_text(text)
                                       or semantic_intent(text)[0] == 'restaurants'):
         return _mall_answer(p, trace, text)
-    lines = [f"**{_name(p)}** · {LABELS[p['category']]}", f"地点 ID {mid}",
+    label = NEARBY_LABELS.get(p['place_type'], LABELS[p['category']])
+    lines = [f"**{_name(p)}** · {label}", f"地点 ID {mid}",
              f"{p['district']} · {p.get('address') or '地址资料不足'}", _source(p)]
     if p.get('licence_no'):
         lines.append(f"牌照编号：{p['licence_no']}")

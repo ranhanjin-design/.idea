@@ -101,8 +101,9 @@ class IsolatedIdentityTests(unittest.TestCase):
         self.assertIsNone(c['latitude'])
         points = explore_map_points('malls')['points']
         centroid = next(p for p in points if p['place_id'] == 'centroid')
-        self.assertEqual(centroid['precision'], 'district_centroid')
-        self.assertIsNotNone(centroid['map_latitude'])
+        self.assertEqual(centroid['precision'], 'missing')
+        self.assertIsNone(centroid['map_latitude'])
+        self.assertIsNone(centroid['map_longitude'])
         results = search_locations(bbox=(22.0, 114.0, 22.6, 114.4))
         self.assertEqual([r['place_id'] for r in results['places']], ['branch_b'])
 

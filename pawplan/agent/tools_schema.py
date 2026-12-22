@@ -33,7 +33,7 @@ TOOLS = [
             "name": "search_parks",
             "description": (
                 "Search LCSD pet gardens (dedicated dog/pet parks) and "
-                "Inclusive Parks for Pets by district."
+                "Inclusive Parks for Pets by district. Unfiltered searches also include unconfirmed GoPaw listings."
             ),
             "parameters": {
                 "type": "object",
@@ -44,7 +44,7 @@ TOOLS = [
                     },
                     "park_type": {
                         "type": "string",
-                        "description": "Optional: pet_garden or inclusive_park",
+                        "description": "Optional: pet_garden, inclusive_park or community_park",
                     },
                     "require_dog_latrine": {
                         "type": "boolean",

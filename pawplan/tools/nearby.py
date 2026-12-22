@@ -6,7 +6,7 @@ from pawplan.database.locations import category_name, get_location, search_locat
 from pawplan.semantic import fold, semantic_intent
 from pawplan.tools.explore import map_point
 
-LABELS = {'parks': '宠物公园', 'pet_garden': '狗公园／宠物公园', 'inclusive_park': '宠物共享公园',
+LABELS = {'parks': '宠物公园', 'community_park': 'GoPaw 公园（准入待核实）', 'pet_garden': '狗公园／宠物公园', 'inclusive_park': '宠物共享公园',
           'restaurants': '获准带狗食肆', 'vets': '兽医诊所', 'groomers': '宠物美容店', 'malls': '商场'}
 AMENITIES = {'air_conditioned': '空调', 'vaccination': '疫苗接种', 'surgery': '手术', 'dental': '牙科',
              'checkup': '体检', 'imaging': '影像检查', 'separate_wards': '独立病房', 'icu': '深切治疗',
@@ -73,7 +73,7 @@ def find_nearby(center_id, category=None, radius_km=3, limit=8, query='', distri
                    total_count=result['total_count'], distance_type='straight_line')
     places = []
     for row in result['places']:
-        p = map_point(row, allow_district=False)
+        p = map_point(row)
         label = LABELS.get(p['place_type'], LABELS[p['category']])
         if p['distance_km'] == 0 and p['precision'] == 'building' and p['building'] == context['center_building']:
             distance = '同一建筑，铺位间距离未知'

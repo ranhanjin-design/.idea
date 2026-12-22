@@ -83,6 +83,17 @@
             color: #fff;
         }
         .paw-marker svg { width: 16px; height: 16px; stroke-width: 2.2; }
+        .pin-count {
+            position:absolute; top:-7px; right:-8px; background:#1f2937; color:white;
+            border-radius:12px; border:2px solid white; font:bold 11px/17px sans-serif;
+            text-align:center; min-width:21px; padding:0 3px;
+        }
+        .shared-places { max-height: 28vh; overflow-y:auto; }
+        .shared-places button {
+            display:block; width:100%; padding:9px 2px; text-align:left;
+            border-top:1px solid #e5e7eb; color:#374151; cursor:pointer;
+        }
+        .shared-places button:hover, .shared-places button:focus { color:#c2410c; }
         .paw-marker.center-marker {
             background:#9a3412; font-size:12px; font-weight:700;
             box-shadow:0 0 0 4px #fb923c77,0 3px 7px #43140744;
@@ -235,6 +246,8 @@ const state = {
     map: null,
     layer: null,
     markers: {},
+    groups: [],
+    page: 0,
     points: [],
     selected: null,
     catalog: null,
@@ -298,9 +311,10 @@ function makeIcon(p, selected) {
     const line = p.anchor ? `<svg style="position:absolute;overflow:visible;pointer-events:none" width="34" height="34">
         <line x1="17" y1="17" x2="${x}" y2="${y}" stroke="#753d16" stroke-width="1.5"/>
         <circle cx="${x}" cy="${y}" r="3" fill="#753d16"/></svg>` : '';
+    const badge = p.sharedCount > 1 ? `<span class="pin-count">${p.sharedCount}</span>` : '';
     return L.divIcon({
         className: 'paw-div-icon',
-        html: line + (p.is_center ? center : number ? numbered : markerHtml(cat, selected)),
+        html: line + (p.is_center ? center : number ? numbered : markerHtml(cat, selected)) + badge,
         iconSize: [34, 34],
         iconAnchor: p.anchor || [17, 17],
         popupAnchor: [0, -18],
@@ -327,7 +341,8 @@ function initMap() {
 function separateMarkers() {
     if (!state.focused) return;
     const occupied = [];
-    for (const p of state.points) {
+    for (const group of state.groups) {
+        const p = group.find(item => item.id === state.selected) || group[0];
         const marker = state.markers[p.id];
         if (!marker) continue;
         const origin = state.map.latLngToContainerPoint(marker.getLatLng());
@@ -340,33 +355,65 @@ function separateMarkers() {
             dy = Math.round(54 * ring * Math.sin(angle));
         }
         occupied.push([origin.x + dx, origin.y + dy]);
-        p.anchor = dx || dy ? [17 - dx, 17 - dy] : null;
+        for (const item of group) item.anchor = dx || dy ? [17 - dx, 17 - dy] : null;
         marker.setIcon(makeIcon(p, state.selected === p.id));
     }
 }
 
+function chooseSharedPlace(group, marker) {
+    closeDetail();
+    const menu = document.createElement('div');
+    menu.className = 'shared-places';
+    const heading = document.createElement('strong');
+    heading.textContent = `此位置有 ${group.length} 个地点`;
+    menu.appendChild(heading);
+    for (const p of group) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        const prefix = p.is_center ? '中心' : p.rank ? p.rank + '.' : CAT_META[catOf(p)]?.label || '';
+        button.textContent = `${prefix} ${displayName(p)}`;
+        button.onclick = () => selectPlace(p.id);
+        menu.appendChild(button);
+    }
+    L.popup({offset: [0, -15], autoPanPaddingTopLeft: [20, 200]})
+        .setLatLng(marker.getLatLng()).setContent(menu).openOn(state.map);
+}
+
 function renderMarkers(points) {
+    state.map.closePopup();
     state.layer.clearLayers();
-    state.markers = {};
-    points = points.map((p, i) => ({...p, id: p.place_id, rank: state.focused && !p.is_center ? (p.nearby_rank || i + 1) : null}));
-    state.points = points;
+    state.markers = Object.create(null);
+    state.points = points = points.map((p, i) => ({...p, id: p.place_id,
+        rank: state.focused && !p.is_center ? (p.nearby_rank || i + 1) : null}));
+    // The registry resolves aliases. Distinct venues sharing a coordinate keep their own cards.
+    const byCoordinate = new Map();
+    for (const p of points) {
+        if (!Number.isFinite(p.map_latitude) || !Number.isFinite(p.map_longitude)) continue;
+        const key = `${p.map_latitude},${p.map_longitude}`;
+        if (!byCoordinate.has(key)) byCoordinate.set(key, []);
+        byCoordinate.get(key).push(p);
+    }
+    state.groups = Array.from(byCoordinate.values());
     const bounds = [];
-    points.forEach(p => {
-        const cat = catOf(p);
-        if (p.map_latitude == null || p.map_longitude == null) return;
+    for (const group of state.groups) {
+        const p = group[0];
+        for (const item of group) {
+            item.sharedCount = group.length;
+            item.primary = p.id;
+        }
+        const title = group.length === 1 ? displayName(p) : `此位置有 ${group.length} 个地点，点击选择`;
         const m = L.marker([p.map_latitude, p.map_longitude], {
-            icon: makeIcon(p, false),
-            title: displayName(p),
-            riseOnHover: true,
+            icon: makeIcon(p, false), title, alt: title, riseOnHover: true,
         });
         m.on('click', (e) => {
             L.DomEvent.stopPropagation(e);
-            selectPlace(p.id);
+            if (group.length > 1) chooseSharedPlace(group, m);
+            else selectPlace(p.id);
         });
         m.addTo(state.layer);
-        state.markers[p.id] = m;
+        for (const item of group) state.markers[item.id] = m;
         bounds.push([p.map_latitude, p.map_longitude]);
-    });
+    }
     if (bounds.length === 1) {
         state.map.setView(bounds[0], state.focused ? 17 : 15);
     } else if (bounds.length > 1) {
@@ -375,19 +422,19 @@ function renderMarkers(points) {
             : {padding: [80, 80], maxZoom: 14});
     }
     separateMarkers();
+    const located = Object.keys(state.markers).length;
+    const missing = points.length - located;
     document.getElementById('count-text').textContent =
-        `${points.length.toLocaleString()} 个宠物友好地点`;
+        `已定位 ${located} 个地点 · ${bounds.length} 个标记` + (missing ? ` · ${missing} 个仅有地址` : '');
     renderList(points);
+    if (!located && points.length) document.getElementById('sheet').classList.add('open');
 }
 
 function selectPlace(id) {
     const p = state.points.find(x => x.id === id);
     if (!p) return;
-    // reset previous marker
-    if (state.selected && state.markers[state.selected]) {
-        const prev = state.points.find(x => x.id === state.selected);
-        state.markers[state.selected].setIcon(makeIcon(prev, false));
-    }
+    state.map.closePopup();
+    resetSelectedMarker();
     state.selected = id;
     const m = state.markers[id];
     if (m) {
@@ -400,6 +447,8 @@ function selectPlace(id) {
         const shift = Math.max(0, (card.offsetHeight - 150) / 2);
         state.map.panBy([0, shift], {animate: false});
     }
+    const page = Math.floor(state.points.indexOf(p) / PAGE_SIZE);
+    if (page !== state.page) renderList(state.points, page);
     highlightList(id);
 }
 
@@ -421,7 +470,7 @@ function showDetail(p) {
     document.getElementById('detail-addr').textContent = p.address || '';
     document.getElementById('detail-place-id').textContent = `地点 ID：${p.place_id}`;
     const note = document.getElementById('detail-note');
-    if (p.precision !== 'stored_location') {
+    if (precisionNote(p)) {
         note.textContent = precisionNote(p);
         note.classList.remove('hidden');
     } else {
@@ -447,7 +496,7 @@ function showDetail(p) {
         const query = new URLSearchParams({api: '1', query: p.address});
         addSource('https://www.google.com/maps/search/?' + query, '用地址在 Google 地图搜索');
     }
-    addSource(p.source_url, p.evidence_tier === 1 || cat === 'parks' ? '政府来源' : p.evidence_tier === 2 ? '场地官网' : '资料来源');
+    addSource(p.source_url, p.evidence_tier === 1 || (cat === 'parks' && p.place_type !== 'community_park') ? '政府来源' : p.evidence_tier === 2 ? '场地官网' : '资料来源');
     if (p.source_detail_url && p.source_detail_url !== p.source_url) {
         addSource(p.source_detail_url, '场地详情');
     }
@@ -465,32 +514,50 @@ function showDetail(p) {
     lucide.createIcons();
 }
 
-function closeDetail() {
-    document.getElementById('detail-card').classList.remove('show');
-    if (state.selected && state.markers[state.selected]) {
-        const prev = state.points.find(x => x.id === state.selected);
-        if (prev) state.markers[state.selected].setIcon(makeIcon(prev, false));
+function resetSelectedMarker() {
+    const marker = state.markers[state.selected];
+    if (marker) {
+        const previous = state.points.find(p => p.id === state.selected);
+        const primary = state.points.find(p => p.id === previous.primary);
+        marker.setIcon(makeIcon(primary, false));
     }
     state.selected = null;
+}
+
+function closeDetail() {
+    document.getElementById('detail-card').classList.remove('show');
+    resetSelectedMarker();
     document.querySelectorAll('.list-item').forEach(el => el.classList.remove('active'));
 }
 
 /* ---------- list ---------- */
 function precisionNote(p) {
+    if (p.place_type === 'community_park') return 'GoPaw 社区收录 · 宠物准入及活动范围待核实';
     if (p.precision === 'building') return '建筑位置 · ' + p.building + '，请按楼层及铺号查找';
-    if (p.precision === 'district_centroid') return '分区中心估算，无法精确定位';
     return p.precision === 'missing' ? '暂无可靠坐标，仅展示地址' : '';
 }
 
-function renderList(points) {
+const PAGE_SIZE = 80;
+function renderList(points, page = 0) {
+    state.page = page;
+    const start = page * PAGE_SIZE;
+    const end = Math.min(start + PAGE_SIZE, points.length);
     const list = document.getElementById('list');
-    document.getElementById('sheet-sub').textContent =
-        points.length ? `${points.length} 个结果 · 点击查看` : '没有匹配地点';
+    list.scrollTop = 0;
+    const buildings = points.filter(p => p.precision === 'building').length;
+    document.getElementById('sheet-sub').textContent = points.length
+        ? `共 ${points.length} 个地点` + (buildings ? ` · ${buildings} 个为建筑位置` : '')
+        : '没有匹配地点';
     if (!points.length) {
         list.innerHTML = `<div class="px-4 py-8 text-center text-sm text-gray-400">换个分类或地区试试</div>`;
         return;
     }
-    list.innerHTML = points.slice(0, 80).map(p => {
+    const pager = points.length <= PAGE_SIZE ? '' : `<div class="flex justify-between px-4 py-2 text-xs bg-white sticky top-0">
+        <button type="button" data-page="-1" class="text-orange-700 disabled:text-gray-300" ${page ? '' : 'disabled'}>上一页</button>
+        <span>${start + 1}–${end} / ${points.length}</span>
+        <button type="button" data-page="1" class="text-orange-700 disabled:text-gray-300" ${end === points.length ? 'disabled' : ''}>下一页</button>
+    </div>`;
+    list.innerHTML = pager + points.slice(start, end).map(p => {
         const cat = catOf(p);
         const meta = CAT_META[cat] || CAT_META.all;
         return `<div class="list-item" data-id="${esc(p.id)}">
@@ -506,6 +573,9 @@ function renderList(points) {
             </div>
         </div>`;
     }).join('');
+    list.querySelectorAll('[data-page]').forEach(btn => {
+        btn.onclick = () => renderList(points, page + Number(btn.dataset.page));
+    });
     list.querySelectorAll('.list-item').forEach(el => {
         el.onclick = () => selectPlace(el.dataset.id);
     });
@@ -589,7 +659,7 @@ async function loadMap(ids = null, centerId = null) {
         if (state.q) params.set('q', state.q);
     }
     history.replaceState(null, '', '/explore?' + params);
-    if (!state.focused) params.set('limit', state.category === 'all' ? '500' : '400');
+    if (!state.focused) params.set('compact', 'true');
     try {
         const res = await fetch(`${apiBase()}/api/explore/map?${params}`);
         if (!res.ok) throw new Error('map');

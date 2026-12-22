@@ -608,7 +608,8 @@
         const all = !nearby && places.length > 1
             ? `<div><a class="map-link all" href="${mapUrl(places)}">Show All on Map · ${places.length}</a></div>` : '';
         const cards = places.map((p, i) => {
-            const label = p.precision === 'building' ? '建筑定位 · ' + p.building
+            const label = p.place_type === 'community_park' ? 'GoPaw 社区收录 · 宠物准入待核实'
+                : p.precision === 'building' ? '建筑定位 · ' + p.building
                 : p.precision === 'stored_location' ? '地点坐标' : '暂无可靠坐标，地图仅展示地址';
             return `<article>
                 <strong>${i+1}. ${escapeHtml(p.name_zh || p.name_en || p.place_id)}</strong>

@@ -109,7 +109,7 @@ class NearbyTests(unittest.TestCase):
                 self.assertEqual(point['distance_km'], data['places'][rank-1]['distance_km'])
 
     def test_missing_coordinates_and_invalid_filters(self):
-        missing = 'fehd_2297808376'
+        missing = 'fehd_3711800042'
         self.assertIn('缺少可靠', self.ask('附近有公园吗？', missing)['reply'])
         self.assertEqual(self.client.get(f'/api/locations/{missing}/nearby').status_code, 422)
         self.assertEqual(self.client.get('/api/locations/not-a-place/nearby').status_code, 404)

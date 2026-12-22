@@ -258,12 +258,22 @@ def import_gopaw_places(rows: list[dict] | None = None, replace: bool = True) ->
     init_database(apply_second_source=False)
     conn = get_connection()
     try:
+        # Reviewed IDs include merged branches and excluded records. A raw
+        # directory refresh must not recreate them or replace reviewed fields.
+        reviewed = {r[0] for r in conn.execute(
+            "SELECT source_id FROM map_sources WHERE source_name='GoPaw'"
+        )}
         if replace:
             conn.execute(
-                "DELETE FROM places WHERE source_name = ?",
+                "DELETE FROM places WHERE source_name = ? AND place_id NOT IN "
+                "(SELECT source_id FROM map_sources WHERE source_name='GoPaw')",
                 ("GoPaw",),
             )
+        imported = 0
         for row in rows:
+            if row["place_id"] in reviewed:
+                continue
+            imported += 1
             conn.execute(
                 """
                 INSERT OR REPLACE INTO places (
@@ -281,7 +291,7 @@ def import_gopaw_places(rows: list[dict] | None = None, replace: bool = True) ->
                 row,
             )
         conn.commit()
-        return len(rows)
+        return imported
     finally:
         conn.close()
 

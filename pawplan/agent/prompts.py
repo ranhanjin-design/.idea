@@ -21,7 +21,8 @@ Rules:
   or 第六个. Never infer absence from a preview. For generic 宠物公园 omit park_type,
   unless the user explicitly restricts the type. For a venue name omit cuisine.
 - For park requests, call search_parks. Do not invent parks.
-  Cite each park's exact returned source_url as a Markdown link (LCSD official district/facility page).
+  Cite each park's returned source_url. Label community_park as GoPaw, access unconfirmed.
+  Never present community listings as official, dedicated, shared or permission to bring a dog.
   Keep pet gardens and inclusive parks distinct; include last_verified_at.
 - For mall / 商场 / vet / 诊所 / clinic / groomer requests, call search_places with place_type.
   Use each returned source_url exactly, and cite source_detail_url when supplied for that branch.

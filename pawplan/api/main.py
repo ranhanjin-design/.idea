@@ -272,8 +272,9 @@ def api_explore_browse(
 def api_explore_map(
     category: str = "all",
     district: str | None = None,
-    limit: int = 400,
+    limit: int | None = None,
     q: str | None = None,
+    compact: bool = False,
     ids: str | None = None,
     center_id: str | None = None,
 ):
@@ -287,7 +288,15 @@ def api_explore_map(
         if result.get('error'):
             raise HTTPException(404 if result['error'] == 'place_not_found' else 422, result['error'])
         return result
-    return explore_map_points(category, district=district, limit=limit, q=q)
+    result = explore_map_points(category, district=district, limit=limit, q=q)
+    if compact:
+        # The full directory needs only the fields displayed in the map and detail sheet.
+        fields = ('place_id', 'name_zh', 'name_en', 'category', 'place_type', 'district',
+                  'address', 'map_latitude', 'map_longitude', 'precision', 'building',
+                  'coordinate_source', 'source_url', 'source_detail_url', 'source_note', 'evidence_tier')
+        result.pop('places')
+        result['points'] = [{k: p[k] for k in fields if k in p} for p in result['points']]
+    return result
 
 
 @app.get("/")

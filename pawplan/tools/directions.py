@@ -25,7 +25,7 @@ class Directions:
 
 def destination_for(place, origin='', travel_mode='walking'):
     # Resolve the selected branch again, never route to a jittered district pin.
-    point = map_point(place, allow_district=False)
+    point = map_point(place)
     name = place.get('name_zh') or place.get('name_en') or place['place_id']
     address = (place.get('address') or '').strip()
     precision = point['precision']

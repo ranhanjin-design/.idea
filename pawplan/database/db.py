@@ -3,9 +3,11 @@ import os
 import sqlite3
 from pathlib import Path
 
+from pawplan.database.map_catalog import SCHEMA as MAP_SCHEMA
+
 ROOT = Path(__file__).resolve().parents[2]
 
-SCHEMA_SQL = """
+SCHEMA_SQL = MAP_SCHEMA + """
 CREATE TABLE IF NOT EXISTS restaurants (
     restaurant_id       TEXT PRIMARY KEY,
     licence_no          TEXT UNIQUE,
@@ -281,6 +283,7 @@ def db_stats() -> dict:
             "parks": parks,
             "pet_gardens": pet_gardens,
             "inclusive_parks": inclusive,
+            "community_parks": parks - pet_gardens - inclusive,
             "places": places,
             "malls": malls,
             "vets": vets,

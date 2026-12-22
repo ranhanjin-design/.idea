@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pawplan.ingestion.geocode import DISTRICT_CENTROIDS
-from pawplan.normalize import CANONICAL_DISTRICTS, normalize_district
+from pawplan.normalize import CANONICAL_DISTRICTS
 
 DISTRICT_LABELS: dict[str, str] = {
     "Central/Western": "中西區",
@@ -42,7 +41,7 @@ CATEGORIES: list[dict[str, Any]] = [
         "label_en": "Pet Parks",
         "label_zh": "寵物公園",
         "icon": "trees",
-        "blurb": "LCSD pet gardens & inclusive parks",
+        "blurb": "LCSD parks and GoPaw community listings",
     },
     {
         "id": "malls",
@@ -94,28 +93,19 @@ def explore_browse(
             'items': [{**p, 'tags': [p['place_type']]} for p in result['places']]}
 
 
-def _jitter(place_id: str, lat: float, lon: float) -> tuple[float, float]:
-    """Spread stacked district-centroid pins so they remain clickable."""
-    import hashlib
-    seed = int.from_bytes(hashlib.sha256(place_id.encode()).digest()[:4], "big") % 360
-    # ~250–450 m at Hong Kong latitude
-    dlat = 0.0035 * ((seed % 17) / 16.0 - 0.5)
-    dlon = 0.0038 * (((seed // 17) % 17) / 16.0 - 0.5)
-    return lat + dlat, lon + dlon
-
-
 def explore_map_points(
     category: str = "all",
     district: str | None = None,
-    limit: int = 400,
+    limit: int | None = None,
     q: str | None = None,
 ) -> dict[str, Any]:
     """Compact lat/lng payload for the Explore map (supports category=all)."""
     from pawplan.database.locations import search_locations
-    limit = max(1, min(int(limit), 800))
+    if limit is not None:
+        limit = max(1, min(int(limit), 800))
     mixed = category in ('all', '*', '')
-    result = search_locations(q or '', None if mixed else category, district, 10000 if mixed else limit)
-    if mixed:
+    result = search_locations(q or '', None if mixed else category, district, None if mixed else limit)
+    if mixed and limit is not None:
         # Keep every category discoverable when the restaurant directory is large.
         queues = [[p for p in result['places'] if p['category'] == c['id']] for c in CATEGORIES]
         selected = []
@@ -126,13 +116,16 @@ def explore_map_points(
         result['places'] = selected
         result['has_more'] = result['total_count'] > len(selected)
     points = [map_point(p) for p in result['places']]
-    exact = sum(p['latitude'] is not None for p in points)
+    exact = sum(p['precision'] == 'stored_location' for p in points)
+    buildings = sum(p['precision'] == 'building' for p in points)
     return {**result, 'points': points, 'count': len(points), 'category': category,
             'district': district, 'q': q, 'geocoded': exact,
-            'centroid_fallback': sum(p['precision'] == 'district_centroid' for p in points)}
+            'building_count': buildings, 'mapped_count': exact + buildings,
+            'missing_coordinates': len(points) - exact - buildings, 'centroid_fallback': 0}
 
-def map_point(place, *, allow_district=True):
-    """District placeholders belong to browsing only, never to a focused result."""
+
+def map_point(place):
+    """Browse and focused maps share venue and building coordinates. Never invent a location."""
     from pawplan.database.landmarks import building_for
     point = dict(place, map_latitude=None, map_longitude=None, precision='missing')
     if place.get('latitude') is not None and place.get('longitude') is not None:
@@ -140,11 +133,6 @@ def map_point(place, *, allow_district=True):
     elif building := building_for(place):
         point.update(map_latitude=building['latitude'], map_longitude=building['longitude'],
                      precision='building', building=building['name'], coordinate_source=building['source'])
-    elif allow_district:
-        centre = DISTRICT_CENTROIDS.get(normalize_district(place['district']) or place['district'])
-        if centre:
-            lat, lon = _jitter(place['place_id'], *centre)
-            point.update(map_latitude=lat, map_longitude=lon, precision='district_centroid')
     return point
 
 
@@ -158,7 +146,7 @@ def focused_points(ids, center_id=None):
     if center_id is not None:
         if center_id not in by_id:
             return {'error': 'place_not_found'}
-        center = map_point(by_id[center_id], allow_district=False)
+        center = map_point(by_id[center_id])
         if center['map_latitude'] is None:
             return {'error': 'missing_center_coordinates'}
         center['is_center'] = True
@@ -170,7 +158,7 @@ def focused_points(ids, center_id=None):
         p = by_id[pid]
         if p['place_id'] in found:
             continue
-        point = map_point(p, allow_district=False)
+        point = map_point(p)
         if center:
             point['nearby_rank'] = rank
             if point['map_latitude'] is not None:
@@ -186,7 +174,7 @@ def chat_places(result):
     from pawplan.tools.locations import LABELS
     rows = result.get('places')
     if rows is not None:
-        points = [map_point(p, allow_district=False) for p in rows]
+        points = [map_point(p) for p in rows]
     else:
         ids = result.get('place_ids', [])
         if result['mode'] in {'dev', 'followup'}:

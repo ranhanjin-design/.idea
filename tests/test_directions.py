@@ -82,7 +82,9 @@ class DirectionsTests(unittest.TestCase):
 
     def test_quality_and_invalid_ids(self):
         self.assertEqual(self.route('gopaw_vet_1892')['precision'], 'stored_location')
-        address = self.route('fehd_2297808376')
+        # Royal Park Hotel now has a reviewed point. The vessel has no fixed location.
+        self.assertEqual(self.route('fehd_2297808376')['precision'], 'building')
+        address = self.route('fehd_3711800042')
         self.assertEqual(address['precision'], 'address')
         self.assertIn(address['address'], address['destination'])
         self.assertNotIn('22.387', address['destination'])

@@ -50,7 +50,7 @@ class MapInteractionTests(unittest.TestCase):
         self.assertEqual(self.mapped([ids[1]])['points'][0]['place_id'], ids[1])
 
     def test_empty_unknown_and_duplicate_focus_do_not_broaden_search(self):
-        ids = ['fehd_2297808376', 'unknown', 'fehd_2297808376', 'gopaw_vet_1892']
+        ids = ['fehd_3711800042', 'unknown', 'fehd_3711800042', 'gopaw_vet_1892']
         data = self.mapped(ids)
         self.assertEqual(data['unresolved_ids'], ['unknown'])
         self.assertEqual([p['place_id'] for p in data['points']], [ids[0], ids[-1]])

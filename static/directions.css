@@ -1,0 +1,25 @@
+.pp-dialog {
+    margin: auto; width: min(26rem, 92vw); max-height: 90dvh; overflow: auto;
+    padding: 1.15rem; border: 0; border-radius: 1.3rem; background: #fff;
+    box-shadow: 0 20px 56px #43140730; color: #422d23;
+}
+.pp-dialog::backdrop { background: #1c191780; }
+.pp-dialog header { display:flex; justify-content:space-between; align-items:center; font-weight:700; }
+.pp-dialog header button { font-size:1.4rem; line-height:1; padding:.3rem .6rem; border-radius:50%; background:#fff7ed; }
+.pp-route { display:grid; gap:.5rem; margin-top:.75rem; color:#47342a; font-size:.9rem; line-height:1.5; overflow-wrap:anywhere; }
+.pp-route label { font-weight:600; min-width:0; }
+.pp-route input, .pp-route select {
+    margin-top:.3rem; display:block; width:100%; min-width:0; padding:.55rem .7rem;
+    font-size:1rem; font-weight:400; border:1px solid #ebcdb5; border-radius:.75rem; background:white;
+}
+.pp-route input:focus, .pp-route select:focus { outline:2px solid #fb923c; }
+.pp-route .pp-name { font-size:1rem; }
+.pp-route .pp-address { user-select:text; }
+.pp-route .pp-help, .pp-route .pp-precision, .pp-route .pp-notice { font-size:.8rem; color:#725344; }
+.pp-route .pp-current { justify-self:start; color:#9a3412; text-decoration:underline; }
+.pp-route .pp-transit { color:#854d0e; background:#fef3c7; padding:.65rem; border-radius:.6rem; }
+.pp-route .pp-error { color:#b91c1c; }
+.pp-route .pp-error:empty { display:none; }
+.pp-route .pp-go { text-align:center; font-weight:700; color:white; background:#c2410c; padding:.7rem; border-radius:.9rem; }
+.pp-route .pp-go:hover { background:#9a3412; }
+.pp-route .pp-go:not([href]) { opacity:.5; cursor:not-allowed; }

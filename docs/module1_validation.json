@@ -1,0 +1,599 @@
+{
+  "sample_seed": 20261221,
+  "sample_count": 10,
+  "passed": true,
+  "cases": [
+    {
+      "place_id": "fehd_2251802310",
+      "category": "restaurants",
+      "passed": true,
+      "mismatches": [],
+      "chat_selected_place_id": "fehd_2251802310",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "fehd_2251802310"
+          },
+          "result_count": 1
+        }
+      ],
+      "map": {
+        "place_id": "fehd_2251802310",
+        "name_en": "ASK CAFE",
+        "name_zh": "ASK CAFE",
+        "category": "restaurants",
+        "address": "九龍觀塘偉業街223號宏利金融中心地下2號鋪",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "missing",
+        "source_url": "https://www.fehd.gov.hk/tc_chi/licensing/dog_restaurants/dog_restaurants_list.html?districtID=KT",
+        "last_verified_at": "2026-11-02"
+      },
+      "agent": {
+        "place_id": "fehd_2251802310",
+        "name_en": "ASK CAFE",
+        "name_zh": "ASK CAFE",
+        "category": "restaurants",
+        "address": "九龍觀塘偉業街223號宏利金融中心地下2號鋪",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "missing",
+        "source_url": "https://www.fehd.gov.hk/tc_chi/licensing/dog_restaurants/dog_restaurants_list.html?districtID=KT",
+        "last_verified_at": "2026-11-02"
+      }
+    },
+    {
+      "place_id": "fehd_3112803662",
+      "category": "restaurants",
+      "passed": true,
+      "mismatches": [],
+      "chat_selected_place_id": "fehd_3112803662",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "fehd_3112803662"
+          },
+          "result_count": 1
+        }
+      ],
+      "map": {
+        "place_id": "fehd_3112803662",
+        "name_en": "Stage 2",
+        "name_zh": "Stage 2",
+        "category": "restaurants",
+        "address": "香港銅鑼灣謝斐道460-462號楊耀熾商業大廈2樓",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "missing",
+        "source_url": "https://www.fehd.gov.hk/tc_chi/licensing/dog_restaurants/dog_restaurants_list.html?districtID=Wch",
+        "last_verified_at": "2026-11-02"
+      },
+      "agent": {
+        "place_id": "fehd_3112803662",
+        "name_en": "Stage 2",
+        "name_zh": "Stage 2",
+        "category": "restaurants",
+        "address": "香港銅鑼灣謝斐道460-462號楊耀熾商業大廈2樓",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "missing",
+        "source_url": "https://www.fehd.gov.hk/tc_chi/licensing/dog_restaurants/dog_restaurants_list.html?districtID=Wch",
+        "last_verified_at": "2026-11-02"
+      }
+    },
+    {
+      "place_id": "lcsd_ipp_003",
+      "category": "parks",
+      "passed": true,
+      "mismatches": [],
+      "chat_selected_place_id": "lcsd_ipp_003",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "lcsd_ipp_003"
+          },
+          "result_count": 1
+        }
+      ],
+      "map": {
+        "place_id": "lcsd_ipp_003",
+        "name_en": "Central Pier Waterfront",
+        "name_zh": "中環碼頭海濱長廊",
+        "category": "parks",
+        "address": "中環碼頭海濱長廊",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "district_centroid",
+        "source_url": "https://www.lcsd.gov.hk/clpss/tc/webApp/Facility/Details.do?ftid=165&fcid=&did=1",
+        "last_verified_at": "2026-11-01"
+      },
+      "agent": {
+        "place_id": "lcsd_ipp_003",
+        "name_en": "Central Pier Waterfront",
+        "name_zh": "中環碼頭海濱長廊",
+        "category": "parks",
+        "address": "中環碼頭海濱長廊",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "district_centroid",
+        "source_url": "https://www.lcsd.gov.hk/clpss/tc/webApp/Facility/Details.do?ftid=165&fcid=&did=1",
+        "last_verified_at": "2026-11-01"
+      }
+    },
+    {
+      "place_id": "lcsd_ipp_157",
+      "category": "parks",
+      "passed": true,
+      "mismatches": [],
+      "chat_selected_place_id": "lcsd_ipp_157",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "lcsd_ipp_157"
+          },
+          "result_count": 1
+        }
+      ],
+      "map": {
+        "place_id": "lcsd_ipp_157",
+        "name_en": "Tai Po Kau Park",
+        "name_zh": "大埔滘公園",
+        "category": "parks",
+        "address": "大埔滘大埔公路 大埔滘段",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "district_centroid",
+        "source_url": "https://www.lcsd.gov.hk/clpss/tc/webApp/Facility/Details.do?ftid=165&fcid=&did=12",
+        "last_verified_at": "2026-11-01"
+      },
+      "agent": {
+        "place_id": "lcsd_ipp_157",
+        "name_en": "Tai Po Kau Park",
+        "name_zh": "大埔滘公園",
+        "category": "parks",
+        "address": "大埔滘大埔公路 大埔滘段",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "district_centroid",
+        "source_url": "https://www.lcsd.gov.hk/clpss/tc/webApp/Facility/Details.do?ftid=165&fcid=&did=12",
+        "last_verified_at": "2026-11-01"
+      }
+    },
+    {
+      "place_id": "dogdog_mall_op-mall",
+      "category": "malls",
+      "passed": true,
+      "mismatches": [],
+      "chat_selected_place_id": "dogdog_mall_op-mall",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "dogdog_mall_op-mall"
+          },
+          "result_count": 1
+        }
+      ],
+      "map": {
+        "place_id": "dogdog_mall_op-mall",
+        "name_en": "OP Mall",
+        "name_zh": "海之戀",
+        "category": "malls",
+        "address": "100 Tai Ho Road, Tsuen Wan, Hong Kong",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "missing",
+        "source_url": "https://dogdoghk.com/malls/op-mall/",
+        "last_verified_at": "2026-10-09"
+      },
+      "agent": {
+        "place_id": "dogdog_mall_op-mall",
+        "name_en": "OP Mall",
+        "name_zh": "海之戀",
+        "category": "malls",
+        "address": "100 Tai Ho Road, Tsuen Wan, Hong Kong",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "missing",
+        "source_url": "https://dogdoghk.com/malls/op-mall/",
+        "last_verified_at": "2026-10-09"
+      }
+    },
+    {
+      "place_id": "gopaw_mall_2332",
+      "category": "malls",
+      "passed": true,
+      "mismatches": [],
+      "chat_selected_place_id": "gopaw_mall_2332",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "gopaw_mall_2332"
+          },
+          "result_count": 1
+        }
+      ],
+      "map": {
+        "place_id": "gopaw_mall_2332",
+        "name_en": "Ocean PopWalk",
+        "name_zh": "海天晉滙",
+        "category": "malls",
+        "address": "28號 Tong Chun St, Tseung Kwan O, Hong Kong",
+        "latitude": 22.303858,
+        "longitude": 114.2607,
+        "coordinate_quality": "stored_location",
+        "source_url": "https://gopaw.io/venues/2332-ocean-popwalk",
+        "last_verified_at": "2026-10-09"
+      },
+      "agent": {
+        "place_id": "gopaw_mall_2332",
+        "name_en": "Ocean PopWalk",
+        "name_zh": "海天晉滙",
+        "category": "malls",
+        "address": "28號 Tong Chun St, Tseung Kwan O, Hong Kong",
+        "latitude": 22.303858,
+        "longitude": 114.2607,
+        "coordinate_quality": "stored_location",
+        "source_url": "https://gopaw.io/venues/2332-ocean-popwalk",
+        "last_verified_at": "2026-10-09"
+      }
+    },
+    {
+      "place_id": "gopaw_vet_358",
+      "category": "vets",
+      "passed": true,
+      "mismatches": [],
+      "chat_selected_place_id": "gopaw_vet_358",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "gopaw_vet_358"
+          },
+          "result_count": 1
+        }
+      ],
+      "map": {
+        "place_id": "gopaw_vet_358",
+        "name_en": "CASULA VETERINARY HOSPITAL",
+        "name_zh": "卡素拿動物醫院",
+        "category": "vets",
+        "address": "Shop G-H, G/F, Hung Fat House, 87-99 Kau Yuk Road, Yuen Long, New Territories, Hong Kong",
+        "latitude": 22.442932,
+        "longitude": 114.02155,
+        "coordinate_quality": "stored_location",
+        "source_url": "https://www.pets.gov.hk/tc_chi/animal_health_and_welfare/vet_clinics_list.html",
+        "last_verified_at": "2026-10-09"
+      },
+      "agent": {
+        "place_id": "gopaw_vet_358",
+        "name_en": "CASULA VETERINARY HOSPITAL",
+        "name_zh": "卡素拿動物醫院",
+        "category": "vets",
+        "address": "Shop G-H, G/F, Hung Fat House, 87-99 Kau Yuk Road, Yuen Long, New Territories, Hong Kong",
+        "latitude": 22.442932,
+        "longitude": 114.02155,
+        "coordinate_quality": "stored_location",
+        "source_url": "https://www.pets.gov.hk/tc_chi/animal_health_and_welfare/vet_clinics_list.html",
+        "last_verified_at": "2026-10-09"
+      }
+    },
+    {
+      "place_id": "gopaw_dental_1823",
+      "category": "vets",
+      "passed": true,
+      "mismatches": [],
+      "chat_selected_place_id": "gopaw_dental_1823",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "gopaw_dental_1823"
+          },
+          "result_count": 1
+        }
+      ],
+      "map": {
+        "place_id": "gopaw_dental_1823",
+        "name_en": "North Point Animal Hospital",
+        "name_zh": "北角動物醫院",
+        "category": "vets",
+        "address": "1 Ching Wah St, North Point, Hong Kong",
+        "latitude": 22.288927,
+        "longitude": 114.19686,
+        "coordinate_quality": "stored_location",
+        "source_url": "https://www.pets.gov.hk/tc_chi/animal_health_and_welfare/vet_clinics_list.html",
+        "last_verified_at": "2026-10-09"
+      },
+      "agent": {
+        "place_id": "gopaw_dental_1823",
+        "name_en": "North Point Animal Hospital",
+        "name_zh": "北角動物醫院",
+        "category": "vets",
+        "address": "1 Ching Wah St, North Point, Hong Kong",
+        "latitude": 22.288927,
+        "longitude": 114.19686,
+        "coordinate_quality": "stored_location",
+        "source_url": "https://www.pets.gov.hk/tc_chi/animal_health_and_welfare/vet_clinics_list.html",
+        "last_verified_at": "2026-10-09"
+      }
+    },
+    {
+      "place_id": "petcircle_grm-198",
+      "category": "groomers",
+      "passed": true,
+      "mismatches": [],
+      "chat_selected_place_id": "petcircle_grm-198",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "petcircle_grm-198"
+          },
+          "result_count": 1
+        }
+      ],
+      "map": {
+        "place_id": "petcircle_grm-198",
+        "name_en": "Bosspet2.0",
+        "name_zh": "Bosspet2.0",
+        "category": "groomers",
+        "address": "香港將軍澳貿業路8號新都城中心3期地下G26",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "missing",
+        "source_url": "https://petcircle-hk.vercel.app/businesses/grm-198",
+        "last_verified_at": "2026-10-09"
+      },
+      "agent": {
+        "place_id": "petcircle_grm-198",
+        "name_en": "Bosspet2.0",
+        "name_zh": "Bosspet2.0",
+        "category": "groomers",
+        "address": "香港將軍澳貿業路8號新都城中心3期地下G26",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "missing",
+        "source_url": "https://petcircle-hk.vercel.app/businesses/grm-198",
+        "last_verified_at": "2026-10-09"
+      }
+    },
+    {
+      "place_id": "petcircle_grm-114",
+      "category": "groomers",
+      "passed": true,
+      "mismatches": [],
+      "chat_selected_place_id": "petcircle_grm-114",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "petcircle_grm-114"
+          },
+          "result_count": 1
+        }
+      ],
+      "map": {
+        "place_id": "petcircle_grm-114",
+        "name_en": null,
+        "name_zh": "靈靈狗寵物美容",
+        "category": "groomers",
+        "address": "香港大埔寶鄉坊16號東樂樓A鋪",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "missing",
+        "source_url": "https://petcircle-hk.vercel.app/businesses/grm-114",
+        "last_verified_at": "2026-10-09"
+      },
+      "agent": {
+        "place_id": "petcircle_grm-114",
+        "name_en": null,
+        "name_zh": "靈靈狗寵物美容",
+        "category": "groomers",
+        "address": "香港大埔寶鄉坊16號東樂樓A鋪",
+        "latitude": null,
+        "longitude": null,
+        "coordinate_quality": "missing",
+        "source_url": "https://petcircle-hk.vercel.app/businesses/grm-114",
+        "last_verified_at": "2026-10-09"
+      }
+    }
+  ],
+  "mall_queries": [
+    {
+      "request": {
+        "message": "这间商场有什么宠物友善餐厅？",
+        "selected_place_id": "mall_official_new_town_plaza"
+      },
+      "selected_place_id": "mall_official_new_town_plaza",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "mall_official_new_town_plaza"
+          },
+          "result_count": 1
+        },
+        {
+          "tool": "mall_restaurants",
+          "arguments": {
+            "mall_id": "mall_official_new_town_plaza"
+          },
+          "result_count": 14,
+          "status": "verified"
+        }
+      ],
+      "restaurant_ids": [
+        "fehd_2297809777",
+        "fehd_2297808941",
+        "fehd_2297810355",
+        "fehd_3197802862",
+        "fehd_2297810629",
+        "fehd_3197801984",
+        "fehd_2297800585",
+        "fehd_2297804772",
+        "fehd_3197802437",
+        "fehd_2297804505",
+        "fehd_2297808817",
+        "fehd_3197802756",
+        "fehd_3197802446",
+        "fehd_2297804286"
+      ]
+    },
+    {
+      "request": {
+        "message": "这间商场有什么宠物友善餐厅？",
+        "selected_place_id": "gopaw_mall_893"
+      },
+      "selected_place_id": "gopaw_mall_893",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "gopaw_mall_893"
+          },
+          "result_count": 1
+        },
+        {
+          "tool": "mall_restaurants",
+          "arguments": {
+            "mall_id": "gopaw_mall_893"
+          },
+          "result_count": 10,
+          "status": "verified"
+        }
+      ],
+      "restaurant_ids": [
+        "fehd_2297809777",
+        "fehd_2297808941",
+        "fehd_2297810355",
+        "fehd_2297800585",
+        "fehd_2297804772",
+        "fehd_3197802437",
+        "fehd_2297804505",
+        "fehd_2297808817",
+        "fehd_3197802756",
+        "fehd_2297804286"
+      ]
+    },
+    {
+      "request": {
+        "message": "这间商场有什么宠物友善餐厅？",
+        "selected_place_id": "mall_official_the_wai"
+      },
+      "selected_place_id": "mall_official_the_wai",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "mall_official_the_wai"
+          },
+          "result_count": 1
+        },
+        {
+          "tool": "mall_restaurants",
+          "arguments": {
+            "mall_id": "mall_official_the_wai"
+          },
+          "result_count": 3,
+          "status": "verified"
+        }
+      ],
+      "restaurant_ids": [
+        "fehd_3197802835",
+        "fehd_2297809537",
+        "fehd_2297809740"
+      ]
+    },
+    {
+      "request": {
+        "message": "这间商场有什么宠物友善餐厅？",
+        "selected_place_id": "mall_official_elements"
+      },
+      "selected_place_id": "mall_official_elements",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "mall_official_elements"
+          },
+          "result_count": 1
+        },
+        {
+          "tool": "mall_restaurants",
+          "arguments": {
+            "mall_id": "mall_official_elements"
+          },
+          "result_count": 8,
+          "status": "verified"
+        }
+      ],
+      "restaurant_ids": [
+        "fehd_2261809271",
+        "fehd_2261808144",
+        "fehd_2261803626",
+        "fehd_2261821871",
+        "fehd_2261804081",
+        "fehd_2261821978",
+        "fehd_2261803097",
+        "fehd_2261822625"
+      ]
+    },
+    {
+      "request": {
+        "message": "这间商场有什么宠物友善餐厅？",
+        "selected_place_id": "mall_official_citylink"
+      },
+      "selected_place_id": "mall_official_citylink",
+      "tool_trace": [
+        {
+          "tool": "get_place",
+          "arguments": {
+            "place_id": "mall_official_citylink"
+          },
+          "result_count": 1
+        },
+        {
+          "tool": "mall_restaurants",
+          "arguments": {
+            "mall_id": "mall_official_citylink"
+          },
+          "result_count": 0,
+          "status": "insufficient_evidence"
+        }
+      ],
+      "restaurant_ids": []
+    }
+  ],
+  "canonical_place_count": 1849,
+  "coordinate_quality_counts": {
+    "restaurants": {
+      "missing": 994
+    },
+    "vets": {
+      "stored_location": 229,
+      "missing": 1,
+      "suspect_coordinates": 1
+    },
+    "parks": {
+      "district_centroid": 189,
+      "missing": 7,
+      "stored_location": 56
+    },
+    "groomers": {
+      "stored_location": 40,
+      "missing": 252
+    },
+    "malls": {
+      "stored_location": 19,
+      "suspect_coordinates": 3,
+      "missing": 58
+    }
+  },
+  "note": "Consistency is not accuracy verification. Missing and district-centroid coordinates are null; approximate map display coordinates are separate."
+}

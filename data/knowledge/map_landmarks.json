@@ -1,0 +1,301 @@
+{
+  "sha_tin_station": {
+    "name": "沙田站",
+    "source": "https://www.als.gov.hk/lookup?q=%E6%B2%99%E7%94%B0%E7%AB%99&n=5",
+    "geo_address": "3734826997T20050430",
+    "latitude": 22.38219,
+    "longitude": 114.18736,
+    "identities": {
+      "mall_official_citylink": "e478d6c497322e7a446674d67fd63551c29ce6a35a784bfcc14492750b7ddc9f"
+    }
+  },
+  "new_town": {
+    "name": "新城市广场一期",
+    "source": "https://www.als.gov.hk/lookup?q=%E6%B2%99%E7%94%B0%E6%AD%A3%E8%A1%9718%E8%99%9F&n=5",
+    "geo_address": "3743126836T20180612",
+    "latitude": 22.38074,
+    "longitude": 114.18817,
+    "identities": {
+      "fehd_2297800585": "4147790a9930517de30f04ee1ea66d760326c2c35a2c5c92ebe1ff405b94de60",
+      "fehd_2297804286": "52eaaed67c622f2751cc52e6b16a874795140f51406a97bca100c12da9f4508c",
+      "fehd_2297804505": "ea56bbcf58d3db2a44db2260c65b6788871167f969cd693b1916d8d34c916391",
+      "fehd_2297804772": "3cb99ceda3864ae1eaea330144620a8f6b03f9d0256e8e9a705f963c2b4f45fc",
+      "fehd_2297808817": "5cdb362370ca5012749aab96f63293a5e1c633714e84514d5fb794f677b79a0c",
+      "fehd_2297808941": "255bc59782e9478f6d9a89c54daac2af901780c3d285c2ef335e48f22c844cd5",
+      "fehd_2297809777": "20ed634e64857d3102ac269b6a4207e0ac61c1a33a58ba42b4b711ec9149e99f",
+      "fehd_2297810355": "0c769a2054824f54300b8710f903e3b771949ea5850a4f91b1557c78a40a3647",
+      "fehd_3197802437": "02a2e871d49ef1bf3f590eb289f1145e887bcf4ae6ea01658b77fb140437ca48",
+      "fehd_3197802756": "26f9181e21e453569ffb883503764fc13ec74ac5e7bc1eff057aef726317c61b",
+      "gopaw_mall_893": "96cf827c0f4cdae768d1cb065354319f46ad741fae2ad7c6ebb3ac69ef132cc2",
+      "mall_official_new_town_plaza": "d8a99e3bba0191919ba28c47dc9f28e3b3dce9f25ae545b4cd5613b87d771793"
+    }
+  },
+  "new_town_iii": {
+    "name": "新城市广场三期",
+    "source": "https://www.als.gov.hk/lookup?q=%E6%96%B0%E5%9F%8E%E5%B8%82%E5%BB%A3%E5%A0%B4%E7%AC%AC%E4%B8%89%E6%9C%9F&n=5",
+    "geo_address": "3737026661T20050430",
+    "latitude": 22.37915,
+    "longitude": 114.18757,
+    "identities": {
+      "fehd_2297810629": "7cb59f0a3237ec767258925a6e98fb90b984d0326685efb2541bbddfff41d3a4",
+      "fehd_3197801984": "42fa5625143830d87e77da0d2bf9302db544913dd7516afb146ffbe1c0d85b08",
+      "fehd_3197802446": "f109fbfd6752e62f6626b8bece9b65d5e9e42f3f0ace0fba37b19151984947ae",
+      "fehd_3197802862": "1e43ee12adbb7674da1d3f75219d6f98d418b05aadab50501340e19f8458a542"
+    }
+  },
+  "plaza_office": {
+    "name": "新城市商业大厦",
+    "source": "https://www.als.gov.hk/lookup?q=%E6%B2%99%E7%94%B0%E6%96%B0%E5%9F%8E%E5%B8%82%E5%95%86%E6%A5%AD%E5%A4%A7%E5%BB%88&n=5",
+    "geo_address": "3745126787T20050430",
+    "latitude": 22.38029,
+    "longitude": 114.18836,
+    "identities": {
+      "fehd_2297801047": "21d6222d3c9834f53c7518f959b1f1c11ad5d568346e516a7951bbe2c14aa874"
+    }
+  },
+  "home_square": {
+    "name": "HomeSquare",
+    "source": "https://www.als.gov.hk/lookup?q=%E6%B2%99%E7%94%B0%E9%84%89%E4%BA%8B%E6%9C%83%E8%B7%AF138%E8%99%9F&n=5",
+    "geo_address": "3737027344T20050430",
+    "latitude": 22.38532,
+    "longitude": 114.18758,
+    "identities": {
+      "fehd_2297805580": "a94289e2a65db4b45b3453936343b7c4d9a4f998edee0d943ff1a3a54427558e"
+    }
+  },
+  "springfield": {
+    "name": "春晖花园",
+    "source": "https://www.als.gov.hk/lookup?q=%E6%B2%99%E7%94%B0%E5%9C%93%E6%B4%B2%E8%A7%92%E8%B7%AF11%E8%99%9F%E6%98%A5%E6%9A%89%E8%8A%B1%E5%9C%92&n=5",
+    "geo_address": "3854926878T20050430",
+    "latitude": 22.38111,
+    "longitude": 114.19902,
+    "identities": {
+      "petcircle_grm-141": "4ac1784d8dce8bc24e32113e5a27458e94be46a9daac2c412b7af300c4d5f2b0"
+    }
+  },
+  "the_wai": {
+    "name": "围方",
+    "source": "https://www.als.gov.hk/lookup?q=%E5%A4%A7%E5%9C%8D%E8%BB%8A%E5%85%AC%E5%BB%9F%E8%B7%AF18%E8%99%9F%E5%9C%8D%E6%96%B9&n=5",
+    "geo_address": "3654825983P20230217",
+    "latitude": 22.37303,
+    "longitude": 114.17959,
+    "identities": {
+      "petcircle_grm-145": "f374b86da7934c9917dacf889badd60266a68cb49236a82706a51e5da9b9951e",
+      "mall_official_the_wai": "b4892283ba7b1f2913cb246957df7e6102498c2ff2c78a1b9c0aaa19fdf1131f",
+      "fehd_2297809537": "f253f9bd9a8eb780e911da2dd2ade9b8710ba9fe4e5028e6447ffc4c0dc26393",
+      "fehd_2297809740": "ebf4bc0cf374a105086c3be87c5546ce72bd98a7c3c1de5760af9d02c12f8c49",
+      "fehd_3197802835": "e42d5ae29b1e687c6ab3772664127b3c4585e721340d781a9c1be85ff0b69962"
+    }
+  },
+  "fo_tan": {
+    "name": "喜利佳工业大厦",
+    "source": "https://www.als.gov.hk/lookup?q=%E7%81%AB%E7%82%AD%E5%96%9C%E5%88%A9%E4%BD%B3%E5%B7%A5%E6%A5%AD%E5%A4%A7%E5%BB%88&n=5",
+    "geo_address": "3803628771T20050430",
+    "latitude": 22.39821,
+    "longitude": 114.19404,
+    "identities": {
+      "petcircle_grm-139": "8090573cee699e0788b5c6286708c8182466443d9ef72ba4a13a92288b21c653"
+    }
+  },
+  "shek_mun_ii": {
+    "name": "京瑞广场二期",
+    "source": "https://www.als.gov.hk/lookup?q=%E7%9F%B3%E9%96%80%E4%BA%AC%E7%91%9E%E5%BB%A3%E5%A0%B42%E6%9C%9F&n=5",
+    "geo_address": "3957927766T20160317",
+    "latitude": 22.38913,
+    "longitude": 114.20903,
+    "identities": {
+      "petcircle_grm-148": "caaa560edd0f67a89500e42ad367d2b0ba1bb06236e8be97e5a2d87486da0bfc"
+    }
+  },
+  "shek_mun_i": {
+    "name": "京瑞广场一期",
+    "source": "https://www.als.gov.hk/lookup?q=%E7%9F%B3%E9%96%80%E4%BA%AC%E7%91%9E%E5%BB%A3%E5%A0%B42%E6%9C%9F&n=5",
+    "geo_address": "3945127620T20151106",
+    "latitude": 22.38781,
+    "longitude": 114.20778,
+    "identities": {
+      "fehd_2297805809": "c710720ab629433cc9c994441616afd8d3db14f7eaff363bc64f640f1183bdcb"
+    }
+  },
+  "ifc": {
+    "name": "國際金融中心商場",
+    "source": "https://www.als.gov.hk/lookup?q=%E4%B8%AD%E7%92%B0%E9%87%91%E8%9E%8D%E8%A1%978%E8%99%9F%E5%9C%8B%E9%9A%9B%E9%87%91%E8%9E%8D%E4%B8%AD%E5%BF%83%E5%95%86%E5%A0%B4&n=5",
+    "geo_address": "3428516348P20050905",
+    "latitude": 22.28602,
+    "longitude": 114.15763,
+    "identities": {
+      "mall_official_ifc": "cbe5acf700cbc69f9798818f4ff81b8e7f4a3f1bbdf13f7411317fa1514cd946",
+      "fehd_2218811999": "6f1a3a924352d4affe43ea1d9a5110870c9de309cd1c6f0b24f70c254c544169"
+    }
+  },
+  "central_market": {
+    "name": "中環街市",
+    "source": "https://www.als.gov.hk/lookup?q=%E4%B8%AD%E7%92%B0%E8%A1%97%E5%B8%82&n=5",
+    "geo_address": "3409416156T20050430",
+    "latitude": 22.28429,
+    "longitude": 114.15578,
+    "identities": {
+      "mall_official_central_market": "dc17c7e1c8202a695247c77c130a0314d2b4ab2edc3bc3189a1781cec4c9005c",
+      "fehd_2218816125": "29061a3f5b1b7f5cf77e8df5bfcc006da3ec345f260298ccb1c1b10ad1cbd8df"
+    }
+  },
+  "southside": {
+    "name": "THE SOUTHSIDE",
+    "source": "https://www.als.gov.hk/lookup?q=%E9%BB%83%E7%AB%B9%E5%9D%91%E9%A6%99%E8%91%89%E9%81%9311%E8%99%9F&n=5",
+    "geo_address": "3533312006P20240709",
+    "latitude": 22.24681,
+    "longitude": 114.1678,
+    "identities": {
+      "mall_official_southside": "1909ee7769f1bac5a72c0d2759a4eed07246398580cb2b4668831edf3e37b88d",
+      "fehd_2215803601": "22e5f84a1e02088dd01493b6ff2f3970b444670b64a544d09eae5b99caa73968",
+      "fehd_2215803595": "d94a00cd2694f450404beaa61c22b43130c0eafbce8a859e0db0c8f5b5aff694",
+      "fehd_2215803391": "6532e6e068d15a172baedcdc21a05eb7236b51328ffe357167e7e8f925ed3296",
+      "fehd_2215803522": "e13beb951e410d6969bb49af72681b6997f1549b54dd99ae94a4d5f822667200",
+      "fehd_2215803294": "cdfdee039a2c020d269f5377e35686ecf4b694c0adfecd7eaaf8050b52b20840",
+      "fehd_3115801074": "1eecff27b2c6d075b8d4c1d46ded2ce565d29c3aec56d43bdd2c08814bd01025"
+    }
+  },
+  "langham_place": {
+    "name": "朗豪坊",
+    "source": "https://www.als.gov.hk/lookup?q=%E6%97%BA%E8%A7%92%E4%BA%9E%E7%9A%86%E8%80%81%E8%A1%978%E8%99%9F%E6%9C%97%E8%B1%AA%E5%9D%8A&n=5",
+    "geo_address": "3540319981T20050430",
+    "latitude": 22.31883,
+    "longitude": 114.16848,
+    "identities": {
+      "mall_official_langham_place": "a2996af99c8d20bd4f8c2891e2f0d34aa5d2f9407444506413349ac549b63ae4",
+      "fehd_2262812825": "37bee095a0608328c3b38d0b9ea38ae73abca360963f0b60839b387c6b885629",
+      "fehd_2262811062": "f86ad14e84a1e891cf058077d15cf8efd8b1f65651d5529e4d57fa1d84dee8e4",
+      "fehd_2262814654": "c27d1ac58284633b8f0a4f54c6c3cdc8eb97427f00cdf25c806c1cfc2abb4999"
+    }
+  },
+  "elements": {
+    "name": "圓方",
+    "source": "https://www.als.gov.hk/lookup?q=%E6%9F%AF%E5%A3%AB%E7%94%B8%E9%81%93%E8%A5%BF1%E8%99%9F%E5%9C%93%E6%96%B9&n=5",
+    "geo_address": "3469118345P20050809",
+    "latitude": 22.30406,
+    "longitude": 114.16157,
+    "identities": {
+      "mall_official_elements": "51b5031859c23481c7b88aa541e647dd308f0ee1fc9841db5fb57b8665d619dc",
+      "fehd_2261809271": "ff2a7b2fa049aa5b273c940dbf5ceda7e8cf0c107644438ae71b4eecbf905b69",
+      "fehd_2261808144": "da9bb7a84ecb95819341d75ccd92556e5d0c6535ee3ce0151b72a6619ef50575",
+      "fehd_2261803626": "d15f90fc3143c61b9c54b5df13b9b02d139ad566135159a75a7536e8e2a6f7eb",
+      "fehd_2261821871": "43f1cdef184c82b1faada5ae50f197d5fe227df7d55d449e713e5589be8ab7d0",
+      "fehd_2261804081": "5d7dea7857e88773c7747bbca282e61bb4ee1d9bc5d56ea0ffd5f03d4397344d",
+      "fehd_2261821978": "4d80fca37023150ec6f772a7f2627fb1d14253d08feb439a088467aab7b2bedd",
+      "fehd_2261803097": "494dd63aee277d434ff628e14c0160f065a88f38d3e3d62be309d2010c2b969b",
+      "fehd_2261822625": "886d53a0c68986551caf27dcea56cc1739e4ff719c044731dfe9c0c46ae1033a"
+    }
+  },
+  "k11_musea": {
+    "name": "K11 MUSEA",
+    "source": "https://www.als.gov.hk/lookup?q=%E5%B0%96%E6%B2%99%E5%92%80%E6%A2%B3%E5%A3%AB%E5%B7%B4%E5%88%A9%E9%81%9318%E8%99%9FK11+MUSEA&n=5",
+    "geo_address": "3596517251T20191204",
+    "latitude": 22.29418,
+    "longitude": 114.17393,
+    "identities": {
+      "mall_official_k11_musea": "d5f418eb5681707587a34c450d55a13a20d5147ad545e881280277af28efd824",
+      "fehd_3161808568": "df67f78045daa8fce4aeb320962ce236ed1ccd42fc8789a4fb66666541a1db69",
+      "fehd_2261821428": "f0e665d39ea9b0c0c4db4813bb4a25e9465930063ef800c46f02a8055f64400b",
+      "fehd_2261820577": "13cc48613268f4c9f6acb1396b5d67804396c67ab4fc3b486cd4ce89cec4be91",
+      "fehd_2261818020": "aa246702078c22684303b4cf7cbc404c9991a10abcba59047209bfc8fc3f9968",
+      "fehd_2261819166": "c0a4592aa497bb3c2866e60b7a568360e0254f9eb2351c4064cb8d7df3c2e3c6",
+      "fehd_2261823752": "169c1a483593c552f2790254d6ff3542b8a61cc98dde4546d45307c08c676e0b",
+      "fehd_2261817984": "7b4405188bce667995a97acec772dc79d49e171cab323ee798a8d22df7e288cc",
+      "fehd_2261817948": "0d678a2cc19e902dc71a0de543ca9adeca4082ac55380d4a12696e0fafea1c86",
+      "fehd_2261819184": "bff5279be3a91040cca2ffa177a59a51355b99a0588266e4d2ce4f718e83225c",
+      "fehd_2261819546": "9a3662d3e4be668956dc8a005b7825e9f46c70737f15567ed8c23c0b4d13d3fc",
+      "fehd_3161810194": "e1fc7e3368242c24e8a144424398bdef571682480cee8830d4f9585d9b68afdc",
+      "fehd_3161810158": "704e3fc1e2e6d0c763c0abd09f18063e2f1d1b2b004e3064aec2f1e8738eb54f"
+    }
+  },
+  "airside": {
+    "name": "AIRSIDE",
+    "source": "https://www.als.gov.hk/lookup?q=%E5%95%9F%E5%BE%B7%E5%8D%94%E8%AA%BF%E9%81%932%E8%99%9FAIRSIDE&n=5",
+    "geo_address": "3844921306P20230601",
+    "latitude": 22.3308,
+    "longitude": 114.19804,
+    "identities": {
+      "mall_official_airside": "03e042fc8d749fc08dedb389bceec701d2f57b88af654735064f9539c73662fc",
+      "fehd_3152804436": "3290396c6df9e990de58079516b06f2310ddb300a0788ecb1bfcd50ecc051efd",
+      "fehd_2252809479": "77db1678f609b49beea0ffa57e1f0d3f87f97c4d7326e6c74b0afd14ff7059c0",
+      "fehd_2252809752": "68e240a304971c7650ca73a616ac01359bf6e89677c48d27d8a7d23babb635da",
+      "fehd_2252810561": "c4f98751a5874c528747873685dff33045e3efb04bb6019eb7d22597a62111bc",
+      "fehd_2252809284": "1b953d133b01555ea452fc2e4b591aae9bc0098239b2276ccb38f45f989742a3",
+      "fehd_3152803886": "07a6adc599a6a2e18e3fabb39a5fe57d5c018ef8adb9dbf1b15365d03753e278",
+      "fehd_3152804047": "839ed23b09daf740c33291bb7b60da3acb497d6ae21283180d19ba61adf91ccc",
+      "fehd_2252810507": "9d41a1a319bf87c580c39f06498a27567bd5ac5ceaaf60a6e19ce8078aa03cae",
+      "fehd_2252809257": "5407a2915a2a693df8145a2ad4dd768da24fc8ecc8fe7af2f1cfcaa67864c674",
+      "fehd_2252809239": "42c9869f84347f1dc034f1ccd503c6e434a85443308fdc89254761cbee93b567",
+      "fehd_3152803901": "674656a5a167bec63408179e5af9427188543d32f40e2493c275a259004f22dd",
+      "fehd_2252809549": "8e215e3a69eb79f403bdd622104d7e48f4868bdd9500b4160db319d859f97a03",
+      "fehd_2252809637": "5212dcf30d637f0b4c53f89fd5b75235136e43a1e3be4bc8752874fbd7e8a6dd"
+    }
+  },
+  "megabox": {
+    "name": "MegaBox",
+    "source": "https://www.als.gov.hk/lookup?q=%E4%B9%9D%E9%BE%8D%E7%81%A3%E5%AE%8F%E7%85%A7%E9%81%9338%E8%99%9FMegaBox&n=5",
+    "geo_address": "3952420063T20061129",
+    "latitude": 22.31957,
+    "longitude": 114.20848,
+    "identities": {
+      "mall_official_megabox": "2d19e309e972df0e7f82b3b7e704d431d834b90efd5c1482c43cf560554d4360",
+      "fehd_2251808257": "618acba8fc4c67f7a37fdfc60acef5a7305cae3b544f8fd1534c4749a623d5c9",
+      "fehd_2251809551": "b24b455339f93d3eec0c4d1d0b26f4d779b9981e7dd393c4ffd95ce5e9f8ba29",
+      "fehd_2251809010": "f3cf5507faa8a01ace0fa7539b4bab8a9c5df614b3138342c0d5dc38560e4bc0",
+      "fehd_2251809959": "5fee089a87d3e8ef725618ff54569435f159b9922494e687e555c7232063197a",
+      "fehd_2251808017": "93599b511846523e5463ca71ef1b355cf8bdb32c3542fab10011ecc7a13a1f91"
+    }
+  },
+  "maritime_square": {
+    "name": "青衣城",
+    "source": "https://www.als.gov.hk/lookup?q=%E9%9D%92%E8%A1%A3%E5%9F%8E%E5%95%86%E5%A0%B4&n=5",
+    "geo_address": "2914424461T20050430",
+    "latitude": 22.35927,
+    "longitude": 114.10771,
+    "identities": {
+      "mall_official_maritime_square": "f5d60776bc2958a5e63a427090e4a26c632d4166e6ddf5874495c74ce9871b03",
+      "fehd_2291803379": "9efa22ab831dedc0862747c51e553db2462a1c1abfa38cfa045365a32afb58e9",
+      "fehd_2291803148": "850065a614e159579c366e8695156367d0d4e2534cab9eb270b01f1295812f15",
+      "fehd_2291801780": "6c7d848b7fca5ecadea34b3f96736520a24020618d17e24e6e994067c2179317",
+      "fehd_2291805658": "bc5544d4c2c91395fdcc74eef2961eaee982d9a8dfe73130ec6d6d7105542f55",
+      "fehd_2291805074": "03861cbaf41ac5e97941c144490ff64c574c626808491fd654f2810588e76906",
+      "fehd_2291805597": "57047ada64c11bd21770418da5b1a357f4031a620f7ac516935395af6476d144"
+    }
+  },
+  "maritime_square_2": {
+    "name": "青衣城2",
+    "source": "https://www.als.gov.hk/lookup?q=%E9%9D%92%E8%A1%A3%E5%9F%8E%E5%95%86%E5%A0%B4&n=5",
+    "geo_address": "2906624547T20171031",
+    "latitude": 22.36005,
+    "longitude": 114.10695,
+    "identities": {
+      "fehd_2291804761": "8bdc8125b00681bbd906906fc20bfe76491449bf6e73330ef76bc9337f0650b3"
+    }
+  },
+  "the_lohas": {
+    "name": "康城",
+    "source": "https://www.als.gov.hk/lookup?q=%E5%B0%87%E8%BB%8D%E6%BE%B3%E5%BA%B7%E5%9F%8E%E5%95%86%E5%A0%B4&n=5",
+    "geo_address": "4569917294P20210618",
+    "latitude": 22.29454,
+    "longitude": 114.2684,
+    "identities": {
+      "mall_official_the_lohas": "0b217cdcfb6b2acbd5412f47d501cb91e4d4b7c739bd94018cb07283ba6d2915",
+      "fehd_2298805082": "b2a612fd343f0a16c055a3a716c6e18489592014143c159581a3fc325cab7e34",
+      "fehd_2298807237": "af41058319a0423bccdde9f5e7e84d721ef7be020954f9c65edd9b25c1ab7eea"
+    }
+  },
+  "peak_galleria": {
+    "name": "山頂廣場",
+    "source": "https://www.als.gov.hk/lookup?q=%E5%B1%B1%E9%A0%82%E5%BB%A3%E5%A0%B4&n=5",
+    "geo_address": "3347714633T20050430",
+    "latitude": 22.27053,
+    "longitude": 114.14979,
+    "identities": {
+      "mall_official_peak_galleria": "9689293fc701e91fdb22be56b6aa79ffc9fb78cce66ef3d3c2299af0c2539273",
+      "fehd_2218819489": "732782d9511d6cd8809201a4de87cb89fa717bf84f76339b6b6e0614e659b8fa",
+      "fehd_3118810815": "017835676eee9c8c77d558c1bced7c0d398bcbf3fe7eb15d1552d6b74250b6bd",
+      "fehd_2218813843": "e3abb458d60df0419df8153429fa2fe60640e7248ef2a38f8db256ce91f15d38",
+      "fehd_3118808650": "3433bff0e3f6057377766768e83ae9b12d40f1a5a375bfc2e709aa86656fa5b9"
+    }
+  }
+}

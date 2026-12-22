@@ -1,0 +1,26 @@
+{
+  "gopaw_mall_896": {
+    "identity": "1f364fd2d6583b7588706014d9c682c49f459168d4dba828833788b9480995c4",
+    "district": "Eastern",
+    "address": "1號 North Point Estate Ln, North Point, Hong Kong",
+    "source_url": "https://www.harbournorth.com.hk/"
+  },
+  "gopaw_mall_899": {
+    "identity": "eb4a7ae3cb44d7680f30be4e7f29efea28bbae4dba444e0312c9ba7252511bf2",
+    "district": "Eastern",
+    "address": "123號 Java Rd, North Point, Hong Kong",
+    "source_url": "https://www.harbournorth.com.hk/"
+  },
+  "gopaw_mall_893": {
+    "identity": "dc13f500d1f2d22d9ec3c93d432f81b85db9cf0fe6a3e4a10fe246099f1a8778",
+    "district": "Sha Tin",
+    "address": "18-19 Sha Tin Centre St, Sha Tin, Hong Kong",
+    "source_url": "https://gopaw.io/venues/893-new-town-plaza-phase-1"
+  },
+  "gopaw_vet_326": {
+    "identity": "f51c1f15fb4a77e9b73fdc0b914664658d5c270dab017c4aecf091ede11e96dd",
+    "district": "Kowloon City",
+    "address": "Shop 2, G/F, On Hing Building, 4N Kwai Chow Street, To Kwa Wan, Kowloon, Hong Kong",
+    "source_url": "https://gopaw.io/venues/326-kai-tak-veterinary-hospital"
+  }
+}

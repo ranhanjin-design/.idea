@@ -1,0 +1,785 @@
+{
+  "source": "https://portal.csdi.gov.hk/server/services/common/lcsd_rcd_1670384557490_22821/MapServer/WFSServer?service=WFS&version=2.0.0&request=GetFeature&typeNames=csdi:IPPET&outputFormat=geojson&srsName=EPSG:4326",
+  "points": {
+    "lcsd_ipp_001": {
+      "latitude": 22.28263011,
+      "longitude": 114.12536952,
+      "identity": "6a77788718719c50f106a678d5449d621b412706dc266e7b778fdac27a6a17df"
+    },
+    "lcsd_ipp_003": {
+      "latitude": 22.28736119,
+      "longitude": 114.15876908,
+      "identity": "2ab61972a1f49660b451b10cc691c6bbd124e6ffbaffd177c6687d1b3076bc70"
+    },
+    "lcsd_ipp_004": {
+      "latitude": 22.28345966,
+      "longitude": 114.16540871,
+      "identity": "9a2079c9b3f9f1c63eaf9d98c55204dea7f4a347dc8d371795bc8077cc418994"
+    },
+    "lcsd_ipp_005": {
+      "latitude": 22.28924192,
+      "longitude": 114.14975587,
+      "identity": "49d733378a3c56ac38eb06b70f40e9bb5f866900f0bb68554d03110a7be70b87"
+    },
+    "lcsd_ipp_006": {
+      "latitude": 22.28957773,
+      "longitude": 114.13616549,
+      "identity": "d0a4573da54a077a3195f6d3beeec72d588d8f25f68041f8ef3c6721bd14f7da"
+    },
+    "lcsd_ipp_007": {
+      "latitude": 22.28117113,
+      "longitude": 114.14176178,
+      "identity": "6a3e2d1121caf85dcd101c9c445fe184e1cd089a1a12b56c72248769de703a25"
+    },
+    "lcsd_ipp_009": {
+      "latitude": 22.28841842,
+      "longitude": 114.1566147,
+      "identity": "40a854efee7919cd2878b03c45a4fe82a8fa33f775933b4af5597efe8ce2da81"
+    },
+    "lcsd_ipp_010": {
+      "latitude": 22.28801125,
+      "longitude": 114.1574813,
+      "identity": "ba6e0d2247fe73973e91123f70b82dcc0228e8f74ab024a8700910d8784a994d"
+    },
+    "lcsd_ipp_012": {
+      "latitude": 22.29045036,
+      "longitude": 114.14553247,
+      "identity": "40b4d53f809ffabbb43da6326b14c5ad269c884308951df387ee0fc795910915"
+    },
+    "lcsd_ipp_013": {
+      "latitude": 22.27375694,
+      "longitude": 114.14405554,
+      "identity": "a5ce11b90823a8f520f72c5ba631ad0d63138eef666830e7e915e49fba61c428"
+    },
+    "lcsd_ipp_014": {
+      "latitude": 22.28348556,
+      "longitude": 114.1431081,
+      "identity": "2918ba4ba10f00678d150a090ccaf8a3256b88a43735af76f34e975c68142375"
+    },
+    "lcsd_ipp_015": {
+      "latitude": 22.28331718,
+      "longitude": 114.14989311,
+      "identity": "c4d4a8314a233d63dafb748b634d7d589baca2ad69d49964cffa97c32db5a9ff"
+    },
+    "lcsd_ipp_016": {
+      "latitude": 22.28338151,
+      "longitude": 114.14966797,
+      "identity": "11ed07c306819f543068fd940ab66175333bca1f8a49b95658a9bd6b10d25637"
+    },
+    "lcsd_ipp_017": {
+      "latitude": 22.266303,
+      "longitude": 114.23746,
+      "identity": "8227ca6bf3f7523adbc71a3789b836ae39c693d1d2ac9fce526fd8b370c6d048"
+    },
+    "lcsd_ipp_018": {
+      "latitude": 22.26862756,
+      "longitude": 114.24874921,
+      "identity": "30b8f47a466db3d3cee6a02169d5f89b11d636b6d681906f63a73d2a8353da3a"
+    },
+    "lcsd_ipp_021": {
+      "latitude": 22.289491,
+      "longitude": 114.191783,
+      "identity": "20183b406af3bac5bf69d9816917e6a6c5c8e5e8c898ff8596a4eb84966594f2"
+    },
+    "lcsd_ipp_022": {
+      "latitude": 22.2906621,
+      "longitude": 114.21049768,
+      "identity": "fbc92c238dc49643ec844de86f6102811173b9b3c8552a2a17e9777508451d5f"
+    },
+    "lcsd_ipp_023": {
+      "latitude": 22.26749611,
+      "longitude": 114.25055182,
+      "identity": "f7ba81bc1d2ab6f1d0a554552dd8982e13624de74307e8dbf18343aea4e1779c"
+    },
+    "lcsd_ipp_024": {
+      "latitude": 22.24697833,
+      "longitude": 114.15478037,
+      "identity": "ac4baa57940c5bbce7fdb3d934e2560df20b3b56b22ec757df1e206dd0fc83e3"
+    },
+    "lcsd_ipp_025": {
+      "latitude": 22.24511471,
+      "longitude": 114.15723983,
+      "identity": "72e37e2c925d7786012977b6df5ee8fd1040bd099c82adc51f5ce3a175968fa4"
+    },
+    "lcsd_ipp_026": {
+      "latitude": 22.24516695,
+      "longitude": 114.15606311,
+      "identity": "9b38dd0585c9a117569b1f6ead9ee84121a8bbbca8e5cba759212cc2b3809f2f"
+    },
+    "lcsd_ipp_027": {
+      "latitude": 22.2477397,
+      "longitude": 114.16391959,
+      "identity": "8b69ee9831b7d1a9c8c0ef94d4da1982ed6d00abedf203fe6e04bc7e16c73095"
+    },
+    "lcsd_ipp_028": {
+      "latitude": 22.24488161,
+      "longitude": 114.15636582,
+      "identity": "937957f1756a90034c4c6c54e27168414b25505c5bce643b9a93fa63cff5dffc"
+    },
+    "lcsd_ipp_029": {
+      "latitude": 22.24695445,
+      "longitude": 114.15890329,
+      "identity": "e1059727d796f5cdeb9388931e113897cdadbe56d5683bccb8ab7e3283522ecb"
+    },
+    "lcsd_ipp_030": {
+      "latitude": 22.22962345,
+      "longitude": 114.25599248,
+      "identity": "5c26fc2833e0f1272abdaa0d82f27cbc7f23279703e81696721c69b604f2bf0e"
+    },
+    "lcsd_ipp_031": {
+      "latitude": 22.21909992,
+      "longitude": 114.21276955,
+      "identity": "8ec9ff4704fa95b9fa696d20063949b33142bd500a35a49a5df388ede867d172"
+    },
+    "lcsd_ipp_032": {
+      "latitude": 22.21921999,
+      "longitude": 114.21294028,
+      "identity": "98ba12ebb8759c6dcce23d7c68fefdf5b09087a47e460e262841d22f2739d0c9"
+    },
+    "lcsd_ipp_033": {
+      "latitude": 22.21830635,
+      "longitude": 114.21172573,
+      "identity": "4e5a44acdc788bc0cf5b153d9b0d6ffae3330713c1825f7059b2ff534f7f34ac"
+    },
+    "lcsd_ipp_035": {
+      "latitude": 22.25076451,
+      "longitude": 114.13457018,
+      "identity": "42a42e3e199203654aeaa8785530dd69ce611d7fa12de1421f4544608dd7cea6"
+    },
+    "lcsd_ipp_036": {
+      "latitude": 22.27262394,
+      "longitude": 114.16592339,
+      "identity": "f99916c00f1478fc00dfde2e19725884ba643e4fba0e6787dd3e84a2ff681bce"
+    },
+    "lcsd_ipp_037": {
+      "latitude": 22.27006226,
+      "longitude": 114.17175919,
+      "identity": "993e5e1b57a6c171bec81955ccc0804d530597b4d1f2e02e7c2476f4a58e49e9"
+    },
+    "lcsd_ipp_038": {
+      "latitude": 22.27392254,
+      "longitude": 114.16780741,
+      "identity": "1203f5184cfbb5c7dff5d45e8bf7c0110b9c7fe0ffb21149c92453a1be7ae050"
+    },
+    "lcsd_ipp_039": {
+      "latitude": 22.28786831,
+      "longitude": 114.18899036,
+      "identity": "881b1bd69b1d37ccca38bbec04ad6951a0b3f12c2edbd5aa498eeb3ebc8ba74d"
+    },
+    "lcsd_ipp_040": {
+      "latitude": 22.27965116,
+      "longitude": 114.1931529,
+      "identity": "4e4f95242f0b5b85a4e37b6ded013f7c9860751553697051619ca6dda0a2516a"
+    },
+    "lcsd_ipp_041": {
+      "latitude": 22.27975095,
+      "longitude": 114.19291245,
+      "identity": "6cbc7f02c6c6a49bb3e496e23060846aaa3cbc23cb2bf5bd6e8b48f2eb12e107"
+    },
+    "lcsd_ipp_042": {
+      "latitude": 22.27018714,
+      "longitude": 114.18484452,
+      "identity": "f9507286475bd7bb552e5346aef1536348cd59fc6327b10de6d76d4fdaac8038"
+    },
+    "lcsd_ipp_043": {
+      "latitude": 22.28307963,
+      "longitude": 114.18569964,
+      "identity": "75e2cf51040d6d0d024718e5e21ed7418e9cbf57b7366d5c4e865a7104ff74ff"
+    },
+    "lcsd_ipp_044": {
+      "latitude": 22.28594025,
+      "longitude": 114.18978992,
+      "identity": "705c1e601005d9bb8f552999b07728d0690b58cb5259ab710d37fbd90a55bb1d"
+    },
+    "lcsd_ipp_045": {
+      "latitude": 22.27346028,
+      "longitude": 114.18371967,
+      "identity": "62e7d8be9d0b94cf431e743ee928619eb44795d8fad358cd1905be762e9576d7"
+    },
+    "lcsd_ipp_046": {
+      "latitude": 22.25723829,
+      "longitude": 114.19402862,
+      "identity": "cc6b6ab688ffe958b58a6f5c920a6ee2bd5b0cdd9e4acd1e9507e161d23d3726"
+    },
+    "lcsd_ipp_047": {
+      "latitude": 22.28339832,
+      "longitude": 114.18715422,
+      "identity": "52f746a1bfed75eae4763067243bc11b2b103fd2cae9a0bd7de33f78fcf369d0"
+    },
+    "lcsd_ipp_048": {
+      "latitude": 22.26726255,
+      "longitude": 114.16948941,
+      "identity": "96c2a4e3805675e6b54e5784cf46d7eeee485455c0be9c0558f38ff75a961bb2"
+    },
+    "lcsd_ipp_049": {
+      "latitude": 22.28304214,
+      "longitude": 114.17708158,
+      "identity": "4b5208d09e21d00c046b4912566e51c42c8b4663788cb7a7fd1d6ca82e1151d3"
+    },
+    "lcsd_ipp_051": {
+      "latitude": 22.33820967,
+      "longitude": 114.18537017,
+      "identity": "6b317d86b0b4a57f20271f449dc5d8a005ec5fa0ab84391862d1bfcab618ef28"
+    },
+    "lcsd_ipp_052": {
+      "latitude": 22.34358213,
+      "longitude": 114.1810273,
+      "identity": "b3ccb37b10affe1c60ceb667a8370aaaf671bcfd571a86f56eaf18080ae1f3cf"
+    },
+    "lcsd_ipp_053": {
+      "latitude": 22.3128638,
+      "longitude": 114.20664837,
+      "identity": "8f0ca241fc1ff416f3274104191889b3507a3fa2453af9680937090f5a271fe6"
+    },
+    "lcsd_ipp_061": {
+      "latitude": 22.31428756,
+      "longitude": 114.22192837,
+      "identity": "2664998f2e0e189b38e41b8c6290c48d093c046251148b8714edc780c3ac5d72"
+    },
+    "lcsd_ipp_062": {
+      "latitude": 22.28838,
+      "longitude": 114.23699,
+      "identity": "19749230062df648c99728b6dc4f22da9fb45bad6c27c1b626c0e4f8e52a9d63"
+    },
+    "lcsd_ipp_063": {
+      "latitude": 22.290336,
+      "longitude": 114.237015,
+      "identity": "008b1a2f3b0303a4f360b16158aa9463efcdc7efe3f9a64aa52086980c51882a"
+    },
+    "lcsd_ipp_064": {
+      "latitude": 22.29187124,
+      "longitude": 114.23841559,
+      "identity": "823f48d88ef7674367fa861fece1191889876ee01501d8a19e14081004200422"
+    },
+    "lcsd_ipp_066": {
+      "latitude": 22.31618683,
+      "longitude": 114.21714602,
+      "identity": "e4cea71707111db6c56d80a6e21a7975fb3b773088d69318c862ebee5602abd0"
+    },
+    "lcsd_ipp_067": {
+      "latitude": 22.30877952,
+      "longitude": 114.22718823,
+      "identity": "d4fa589d0a6d010c477dd47ff06a64d42c80145119e92bedc8fb08d1d6cb1d3f"
+    },
+    "lcsd_ipp_069": {
+      "latitude": 22.32746993,
+      "longitude": 114.14772954,
+      "identity": "2cf5b16c2a5f3872bd3cd20b296fca01cba030255a656328eddef1eebaf84705"
+    },
+    "lcsd_ipp_071": {
+      "latitude": 22.33958055,
+      "longitude": 114.13693056,
+      "identity": "255f15f9e8df6f4f28c03265b00b680ab394664b0ea58475e54937439dd8da7d"
+    },
+    "lcsd_ipp_073": {
+      "latitude": 22.34281379,
+      "longitude": 114.17141509,
+      "identity": "32dae9725697bf3d0ae69a95dc42932183aa928a6d3aa56a8e4e2ea2ac9a617c"
+    },
+    "lcsd_ipp_074": {
+      "latitude": 22.32912667,
+      "longitude": 114.17320965,
+      "identity": "da3159dbfac95a3db7c11199be54f099dddda7714da831bc80f55de04577177b"
+    },
+    "lcsd_ipp_075": {
+      "latitude": 22.33886361,
+      "longitude": 114.17095096,
+      "identity": "32ea218adfd1ea91e0b174e9686f0a1928347fa2bbc739df0ed9797055b1ba47"
+    },
+    "lcsd_ipp_076": {
+      "latitude": 22.33583057,
+      "longitude": 114.16201667,
+      "identity": "479aa61cce001b96db4ac6c8e26def20ee8c40f65d6539cfe53de5fc1bab1720"
+    },
+    "lcsd_ipp_077": {
+      "latitude": 22.32840344,
+      "longitude": 114.1698565,
+      "identity": "c0bbae19321b79e68781df80e1a6b54079920bbb8f6faa7dcefe9ab16019ded9"
+    },
+    "lcsd_ipp_078": {
+      "latitude": 22.33179006,
+      "longitude": 114.17558044,
+      "identity": "c1a1fb58026b2d5f69ae6a595b5acfcaf984be86fdbcd58c35550fb0a6584296"
+    },
+    "lcsd_ipp_079": {
+      "latitude": 22.34023616,
+      "longitude": 114.15133514,
+      "identity": "3d7fbee90f9f515805d8da71a20652c320a455d0dbfec6021a1ea2812ae14d27"
+    },
+    "lcsd_ipp_080": {
+      "latitude": 22.34488881,
+      "longitude": 114.19814739,
+      "identity": "e7d4c935254fc4ea58a90f021fb8c82c99a93163571a402a6c5c529dae9f0f1b"
+    },
+    "lcsd_ipp_081": {
+      "latitude": 22.33385909,
+      "longitude": 114.19619235,
+      "identity": "c4f7e95e3a128edf691451740033b3d8c5777b574c69c355b7d8ed5c67268322"
+    },
+    "lcsd_ipp_083": {
+      "latitude": 22.34254977,
+      "longitude": 114.18528986,
+      "identity": "c1dc5891a868afdd50bc46cf99052de54bda6c24462422ae566cf4c86222423c"
+    },
+    "lcsd_ipp_084": {
+      "latitude": 22.33587644,
+      "longitude": 114.20791176,
+      "identity": "f35e430e01eebd655975e552f86fafd6e54174edea382490030f1d25699c40ea"
+    },
+    "lcsd_ipp_086": {
+      "latitude": 22.3324941,
+      "longitude": 114.1965919,
+      "identity": "80a526ed647bf908046fd55f0fe71ec7786f37a080e9a77792c6b580c6129b67"
+    },
+    "lcsd_ipp_087": {
+      "latitude": 22.34929025,
+      "longitude": 114.19533032,
+      "identity": "e69cb4c5d26c576496f92011a7692dfa0142b6510432ebea86a5487633277033"
+    },
+    "lcsd_ipp_089": {
+      "latitude": 22.32436774,
+      "longitude": 114.15873409,
+      "identity": "2d10b5159b01c195106ac6c3aea8014b88fffb9e09b750bc1b5fe2cd13b3da28"
+    },
+    "lcsd_ipp_090": {
+      "latitude": 22.29835319,
+      "longitude": 114.16928639,
+      "identity": "029a5563cbc5459dacc51344f9e15e580f72a88216fab8c53240c1e6c69f783f"
+    },
+    "lcsd_ipp_091": {
+      "latitude": 22.30134167,
+      "longitude": 114.17960888,
+      "identity": "18c12657de531e9ebe2aa8b27372139aef707ab543215221fa35d96ad4a92cf4"
+    },
+    "lcsd_ipp_092": {
+      "latitude": 22.30041191,
+      "longitude": 114.18620678,
+      "identity": "569bbe2bb091a7db0b598c4b292fd435d1f1722604638c0fa6f17af62712949b"
+    },
+    "lcsd_ipp_093": {
+      "latitude": 22.32099032,
+      "longitude": 114.1722698,
+      "identity": "3f432b3f7be1231a3f1a67c0099f1aec5962c3572da26803518f4ed79b0c6aaa"
+    },
+    "lcsd_ipp_094": {
+      "latitude": 22.29436617,
+      "longitude": 114.17596718,
+      "identity": "ac7001c30ca13760c50509d9ffc8e294f97678d29a619529b69bc747b0f5a577"
+    },
+    "lcsd_ipp_095": {
+      "latitude": 22.31301969,
+      "longitude": 114.16714165,
+      "identity": "52c4da0fe18d67eac192a9a459186024432352a1aafae4fa1f0f5f269c1edfba"
+    },
+    "lcsd_ipp_096": {
+      "latitude": 22.31621,
+      "longitude": 114.17407,
+      "identity": "40859fb9d87ad1c54e952d948199165508623baf7a1908d4e7ee54a465e1dbca"
+    },
+    "lcsd_ipp_097": {
+      "latitude": 22.31468,
+      "longitude": 114.17501,
+      "identity": "2c1b14e97e1a400575d20f94733752e4b1ac405f4bc0617c308feb1000524586"
+    },
+    "lcsd_ipp_098": {
+      "latitude": 22.2032995,
+      "longitude": 114.03571954,
+      "identity": "2624adce447e3ce2c69225f14d69c7915b048541fc838d67deb70a69dc304910"
+    },
+    "lcsd_ipp_099": {
+      "latitude": 22.26666834,
+      "longitude": 113.99735798,
+      "identity": "1053118fd34bd34f75eaf68401858f2afffb5ab84096c67b9ab2ac6b2da73565"
+    },
+    "lcsd_ipp_100": {
+      "latitude": 22.20767,
+      "longitude": 114.03186,
+      "identity": "e58e781a64c38721ac15c9aa00c2aa9b90d22b2f0ccca6b39794839de61f1793"
+    },
+    "lcsd_ipp_101": {
+      "latitude": 22.28836928,
+      "longitude": 114.03582645,
+      "identity": "9b90c4e1948dadc6001786b90200aa12fb9e0b9dea51e15bbed374c9656814f2"
+    },
+    "lcsd_ipp_102": {
+      "latitude": 22.20626242,
+      "longitude": 114.13217739,
+      "identity": "4a1fb1fd9d9dabf253dc126da85bba61e6e3f027bec710f18435d179943a61d7"
+    },
+    "lcsd_ipp_103": {
+      "latitude": 22.25487804,
+      "longitude": 113.8590597,
+      "identity": "24b43a07884d81cf867fba3f6f0d045c094f0879731d6f29e77e6a505d800511"
+    },
+    "lcsd_ipp_105": {
+      "latitude": 22.34960956,
+      "longitude": 114.11151001,
+      "identity": "f215bb272b38640854fc0d1537263efdb27c2a28f3cda9c3aea9da556834d8c5"
+    },
+    "lcsd_ipp_106": {
+      "latitude": 22.36027353,
+      "longitude": 114.12419821,
+      "identity": "bfcd9f531bea3d298c75e9bcfe3461d138b5db223b3c58a4974de185cd35ae38"
+    },
+    "lcsd_ipp_108": {
+      "latitude": 22.35783238,
+      "longitude": 114.12393474,
+      "identity": "00bf5293b34cb2b2118c6b5f9a50c6522b2806552ef4effbc0545067687ea55d"
+    },
+    "lcsd_ipp_109": {
+      "latitude": 22.35275,
+      "longitude": 114.12336,
+      "identity": "92119b25a3530adcb078cd06c18429d9dc382f256e8cf026b78531c39b7f13ce"
+    },
+    "lcsd_ipp_110": {
+      "latitude": 22.36458678,
+      "longitude": 114.13662822,
+      "identity": "988a4a327d4e7cdfefd12acad8622127daa5732fda08737bb558917125a303d6"
+    },
+    "lcsd_ipp_112": {
+      "latitude": 22.353235,
+      "longitude": 114.10793,
+      "identity": "87bc5a881b918da96728d2764f08a2f2d469f214d85fc3e068573dca5704ac7d"
+    },
+    "lcsd_ipp_113": {
+      "latitude": 22.35257515,
+      "longitude": 114.11002046,
+      "identity": "214eeb929d490792c6e0883849abaefc42c04964e50e713d7c2ea35e18a75680"
+    },
+    "lcsd_ipp_114": {
+      "latitude": 22.35281,
+      "longitude": 114.09933,
+      "identity": "0f202c5c2e9e29bfcfc1c33e254b0f748f9f22fc570e41631fafc48e82193138"
+    },
+    "lcsd_ipp_117": {
+      "latitude": 22.53268923,
+      "longitude": 114.20006826,
+      "identity": "064bb86118089d7f582bcf68056f89766eb35339f390c8a6d7c5fd8249b19634"
+    },
+    "lcsd_ipp_118": {
+      "latitude": 22.49407639,
+      "longitude": 114.14411272,
+      "identity": "c50104dad50e1b8505417a9eb016a2a46a49e830b16d381cf6dcd27a789e0ce3"
+    },
+    "lcsd_ipp_119": {
+      "latitude": 22.4929324,
+      "longitude": 114.1333908,
+      "identity": "83461995cf0db6d711c23d8c761162ee706d7e519a730f5d326623d8ee549b42"
+    },
+    "lcsd_ipp_120": {
+      "latitude": 22.54479998,
+      "longitude": 114.22413041,
+      "identity": "f1811ec90688a133816c6de12a8ee6abaf090a1872416beb8632046041bc5e35"
+    },
+    "lcsd_ipp_121": {
+      "latitude": 22.5093315,
+      "longitude": 114.12679443,
+      "identity": "b21e8101c43e8b01ea89a968d3dc9cd08db5c4fd9b599fdc1fa19e7a44dfb3e2"
+    },
+    "lcsd_ipp_122": {
+      "latitude": 22.52235202,
+      "longitude": 114.17948328,
+      "identity": "b096cd7c89a9515673d338b6484bf673151992ca05c5ed80b965027bc9b93d07"
+    },
+    "lcsd_ipp_123": {
+      "latitude": 22.38393921,
+      "longitude": 114.27128216,
+      "identity": "57b7d9c204eff490a7869bc81efb5d417ed6cf84bb79aeb04bc0b3e025f59604"
+    },
+    "lcsd_ipp_124": {
+      "latitude": 22.3146311,
+      "longitude": 114.26888282,
+      "identity": "b5336158984882f805208777f590364db455f4f30402d18e483880586cc70623"
+    },
+    "lcsd_ipp_125": {
+      "latitude": 22.31291394,
+      "longitude": 114.26141039,
+      "identity": "291cc153e55beae0609b5518c4039b0a5f01aadd6ce312d5658d3d9cfe880288"
+    },
+    "lcsd_ipp_128": {
+      "latitude": 22.38123964,
+      "longitude": 114.2718814,
+      "identity": "43c22eaeb5b3bc53ed09ac4ff6acce5a3504d912613ed24928759410384635bb"
+    },
+    "lcsd_ipp_129": {
+      "latitude": 22.31653984,
+      "longitude": 114.26786982,
+      "identity": "cd8df3d78eb1f8e89bd84359a2cc208e16c015b06f97af4a73709d88ef482360"
+    },
+    "lcsd_ipp_130": {
+      "latitude": 22.38253125,
+      "longitude": 114.2744963,
+      "identity": "2cd46e74648124de533b6cc22d4449def0d32e03220ae8dca0d12bcb4b27b317"
+    },
+    "lcsd_ipp_131": {
+      "latitude": 22.38143043,
+      "longitude": 114.27299044,
+      "identity": "df433cd969b53e22bac78b633962747d3cc8a1a21120d0ba83052b1ab5ea06e3"
+    },
+    "lcsd_ipp_132": {
+      "latitude": 22.39359964,
+      "longitude": 114.29887986,
+      "identity": "2823bca1aed155529da21af6ee59fe429d0411f1f0580f0eb8c50232b7a7abbc"
+    },
+    "lcsd_ipp_133": {
+      "latitude": 22.3039227,
+      "longitude": 114.25353903,
+      "identity": "534c72e213776b2c12d70c1d13beb06083b2abd973666046942b2ec38b65a3d6"
+    },
+    "lcsd_ipp_135": {
+      "latitude": 22.30145,
+      "longitude": 114.26116,
+      "identity": "3f688cd7f07f25407eeb86ab07060a062f498891a6bf41487b448ae41ee2ca48"
+    },
+    "lcsd_ipp_136": {
+      "latitude": 22.30115005,
+      "longitude": 114.25550417,
+      "identity": "58dcbce27168fc405fab84f4bbc41700e8f694f8d1c7a31fd6ba3c3a82bc1d01"
+    },
+    "lcsd_ipp_137": {
+      "latitude": 22.35115308,
+      "longitude": 114.25402709,
+      "identity": "3373b2711edcd987df9d7f6602d0b948713dd2d2d801f69bd842bbf6b53848f4"
+    },
+    "lcsd_ipp_139": {
+      "latitude": 22.4112138,
+      "longitude": 114.22145206,
+      "identity": "97eb688ddf2d96580233a63b9b8bb5ac047062178e551ca7e95eb1e3b60a7ce0"
+    },
+    "lcsd_ipp_140": {
+      "latitude": 22.42458173,
+      "longitude": 114.22722503,
+      "identity": "aad5d1afcdf6bfbec05ca0fb06ddc6a72d63a176f226011edccabccf43508f93"
+    },
+    "lcsd_ipp_141": {
+      "latitude": 22.37690038,
+      "longitude": 114.17443718,
+      "identity": "b48ad61785c1d217a7e8b233c208158e249c208423b7fd6591aec9fe2f6385b1"
+    },
+    "lcsd_ipp_142": {
+      "latitude": 22.40104392,
+      "longitude": 114.22669503,
+      "identity": "52fd76486473b8d66af59b3410f2e678f009b60436d21524a1da96313117f430"
+    },
+    "lcsd_ipp_143": {
+      "latitude": 22.42301116,
+      "longitude": 114.21461582,
+      "identity": "7ac097a67c65e17f08eecae5062aa8e76903d06aa57619680897805fcf933c7c"
+    },
+    "lcsd_ipp_144": {
+      "latitude": 22.3800471,
+      "longitude": 114.1904143,
+      "identity": "24cddd91431fef3f7f57d93f77a5e268e27b9d94ada79b3bad2a80379a94a5ff"
+    },
+    "lcsd_ipp_145": {
+      "latitude": 22.39175905,
+      "longitude": 114.20732025,
+      "identity": "d936683140a84c585cd5c2bbe5bba4f542dca667dee3f1fd4b180eaf1dd00a34"
+    },
+    "lcsd_ipp_146": {
+      "latitude": 22.37698657,
+      "longitude": 114.18983911,
+      "identity": "97db9d6cf14d624d19dde989b27af5854b3597da353d99a1a1553582c29f8c7f"
+    },
+    "lcsd_ipp_147": {
+      "latitude": 22.38937404,
+      "longitude": 114.20243325,
+      "identity": "ef1c988ed1ee43110cf45340646a3b6dbc67666512c0d6c5f07847d5e259c05f"
+    },
+    "lcsd_ipp_148": {
+      "latitude": 22.39167353,
+      "longitude": 114.1990242,
+      "identity": "2066e9a12de0a2cf7e913fb296bc25b325dd39d3b80d3b1d59fec81a2fb10ce2"
+    },
+    "lcsd_ipp_149": {
+      "latitude": 22.40054069,
+      "longitude": 114.22745041,
+      "identity": "084915f3a511c3e9516bd0e89f4b5685674776f163dc48c2456e1a8e8e6014a1"
+    },
+    "lcsd_ipp_150": {
+      "latitude": 22.38224024,
+      "longitude": 114.21836367,
+      "identity": "618ec1b19dc25c0b26bde2b6fb2114abd96b1f66584f6679ddce3112b59fda71"
+    },
+    "lcsd_ipp_151": {
+      "latitude": 22.46259967,
+      "longitude": 114.18638138,
+      "identity": "2d2c36bfab92f9cfb37599a5d349e8f28e7d4f01454b8ab39e684be8605ebb82"
+    },
+    "lcsd_ipp_153": {
+      "latitude": 22.454,
+      "longitude": 114.15258,
+      "identity": "d63dfe2e050d675b7bc5c186c9e7a69969445a984b2fd15a53fe01e81632406f"
+    },
+    "lcsd_ipp_154": {
+      "latitude": 22.45025148,
+      "longitude": 114.17096238,
+      "identity": "b063750b15d745475e95d73bb77ba0e3f223f5804f1c902cab39a368df0624b9"
+    },
+    "lcsd_ipp_156": {
+      "latitude": 22.43267299,
+      "longitude": 114.18554275,
+      "identity": "cc9af18a051361c53f94012a2ca2525a77781995cb3596e7389b842a4a981fbf"
+    },
+    "lcsd_ipp_157": {
+      "latitude": 22.43286555,
+      "longitude": 114.18908275,
+      "identity": "6e33aa9f3aa8ba043128ad0ad33b667045ec0a24d934f1de4f3a0ba0d5ce3198"
+    },
+    "lcsd_ipp_158": {
+      "latitude": 22.45304276,
+      "longitude": 114.17860274,
+      "identity": "bffaddc1bc4a88bbb3534277ba481dc0491f7cc3062f59bbf26dc2a1b5111399"
+    },
+    "lcsd_ipp_159": {
+      "latitude": 22.43887984,
+      "longitude": 114.16453048,
+      "identity": "3996f8d6f4427496984185581c22a35cf4c9623cc00d26e0df63887d4367db98"
+    },
+    "lcsd_ipp_160": {
+      "latitude": 22.45479607,
+      "longitude": 114.16541609,
+      "identity": "0c83b8da2eb29b90a62fb5b2bf0baff031e99c93a7f368c633b9b2aee52ee800"
+    },
+    "lcsd_ipp_161": {
+      "latitude": 22.46694301,
+      "longitude": 114.19748696,
+      "identity": "dc39edb61eea76e7fc3ceb79bd377fe734fde1c4c847601b2f93e3ee7be0ab86"
+    },
+    "lcsd_ipp_162": {
+      "latitude": 22.44058684,
+      "longitude": 114.1853531,
+      "identity": "2c992f7f72ee0554dc81b5f2a166f55c49e41dcc1b59240605a77d6dd4187090"
+    },
+    "lcsd_ipp_163": {
+      "latitude": 22.44741521,
+      "longitude": 114.17728757,
+      "identity": "102cd9dc38672bcd948d49d2b7247a62ee9ff98a793a4e03a1939071c629d50c"
+    },
+    "lcsd_ipp_164": {
+      "latitude": 22.37894704,
+      "longitude": 114.10858297,
+      "identity": "476a2fcfea572547041f4ac8e60e771d094a02caa974d89b1c9d18e173cefd05"
+    },
+    "lcsd_ipp_165": {
+      "latitude": 22.37009,
+      "longitude": 114.12297,
+      "identity": "605ef50f2ead66577a15be8cbe6da3c4f8e7c8adf1c55169cbb8f5040307382e"
+    },
+    "lcsd_ipp_166": {
+      "latitude": 22.37162,
+      "longitude": 114.10251,
+      "identity": "a89bd9c43add32091144b89a3765a015230784c42060431916f3e745965cf83f"
+    },
+    "lcsd_ipp_167": {
+      "latitude": 22.37141843,
+      "longitude": 114.12831931,
+      "identity": "3987e50af489081a4bab40d279db06d968541b810d444f49ef4fc17ec35d4628"
+    },
+    "lcsd_ipp_168": {
+      "latitude": 22.36514296,
+      "longitude": 114.06386688,
+      "identity": "f11a25a940a0a2ed82b9466b987f1804342e96f7746ad6c5348dc881a3723d16"
+    },
+    "lcsd_ipp_169": {
+      "latitude": 22.37794,
+      "longitude": 114.1109,
+      "identity": "6e96dfcdf5dde1ae390cdf22e26fae3c46cd7490da71046540a608394d011f04"
+    },
+    "lcsd_ipp_170": {
+      "latitude": 22.36694604,
+      "longitude": 114.11287094,
+      "identity": "a7c8c78903cac5c844b4813bfb460ee9d7da73a5cb616b5959bf516383613d02"
+    },
+    "lcsd_ipp_171": {
+      "latitude": 22.36279976,
+      "longitude": 114.11195533,
+      "identity": "926271a31702be9be7a5311650949cc82f6336ba86c3fde02226d7b1225b1f8d"
+    },
+    "lcsd_ipp_172": {
+      "latitude": 22.3702869,
+      "longitude": 114.10741559,
+      "identity": "6453bce5ce305287d8fdb28176b7cc0700231ba0a0092132ebb475c0f939608c"
+    },
+    "lcsd_ipp_173": {
+      "latitude": 22.374453,
+      "longitude": 114.120878,
+      "identity": "d0cedacc454127edae492ca5930c986a85e9c0e4780c92149d41239d2b2512e8"
+    },
+    "lcsd_ipp_174": {
+      "latitude": 22.37263738,
+      "longitude": 114.13614043,
+      "identity": "1c2097ae47aa8b97aaa5528ce70fe86940af1ab09b4a4580773a53e26373320b"
+    },
+    "lcsd_ipp_175": {
+      "latitude": 22.37551703,
+      "longitude": 113.98502246,
+      "identity": "3a9b1c4ee1a9eca648e0be3fd0484f1adbdc241a871ed823bc37f2cbe473bbbb"
+    },
+    "lcsd_ipp_176": {
+      "latitude": 22.3824187,
+      "longitude": 113.97865515,
+      "identity": "b7803e1ba3cf498a2fbd29459a00c0c80bdf4423129f9edc5773aca393b5d758"
+    },
+    "lcsd_ipp_179": {
+      "latitude": 22.39303271,
+      "longitude": 113.97047754,
+      "identity": "ac923f9e5874fa524a1fe366fdc56be46b2192e5d0fe306efedfe2050faad9a9"
+    },
+    "lcsd_ipp_180": {
+      "latitude": 22.37761042,
+      "longitude": 114.00523962,
+      "identity": "db6330f28206e5332a48dc001d301b8cc3aed1441db43f9ec15d0c712aaaa9a1"
+    },
+    "lcsd_ipp_181": {
+      "latitude": 22.38983036,
+      "longitude": 113.98126029,
+      "identity": "56bef1d779fbc8c1163e4060bd059f3691afb22f4a823b06e4dabc42ac88843e"
+    },
+    "lcsd_ipp_182": {
+      "latitude": 22.37728681,
+      "longitude": 113.98034276,
+      "identity": "22e893393775b46bd1a2926ca4414f46e984879e885f6d17b3093ca7b911610f"
+    },
+    "lcsd_ipp_183": {
+      "latitude": 22.38417002,
+      "longitude": 113.98197998,
+      "identity": "32e930020a712f4debc129e0580c4975c165dd7b019c77f11e78cce44b73fc0b"
+    },
+    "lcsd_ipp_185": {
+      "latitude": 22.44033962,
+      "longitude": 114.00606601,
+      "identity": "29fb1795ef5bae74729ac4d3cb9f04a276088125173d036f8934852100831d58"
+    },
+    "lcsd_ipp_186": {
+      "latitude": 22.43181327,
+      "longitude": 114.10275577,
+      "identity": "b76d584dc9c40f91cc64f8d831d7b62002401a1a3ccab07f278376dc6b17f112"
+    },
+    "lcsd_ipp_187": {
+      "latitude": 22.44968263,
+      "longitude": 114.00031788,
+      "identity": "da0ed72f5d610de42127e9fd4baa9c1b2eaa958ba443fac08f015c9c43b232d4"
+    },
+    "lcsd_ipp_189": {
+      "latitude": 22.45204563,
+      "longitude": 114.00852709,
+      "identity": "0014ae96641bff33dca4dfb00c0411d0ad9a0a0c0b43a728c8b6ed63e690c8c4"
+    },
+    "lcsd_ipp_190": {
+      "latitude": 22.44145,
+      "longitude": 114.01054,
+      "identity": "e76d04baef7d4d4fb0104208351581f622feacc73fbae76ef2a237e57b15ddc6"
+    },
+    "lcsd_ipp_191": {
+      "latitude": 22.44814311,
+      "longitude": 114.02827535,
+      "identity": "084746dfd1c76dbede12fa61e3c0dcbeabd130cc29f11ebbc8d0f0c98fdfb9af"
+    },
+    "lcsd_ipp_192": {
+      "latitude": 22.44136249,
+      "longitude": 114.09502819,
+      "identity": "39571092caeeab13e34e717abe1fb81c09a183ac751dea52e12f3cb9d92f3f57"
+    }
+  }
+}
